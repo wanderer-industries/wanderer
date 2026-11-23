@@ -47,7 +47,7 @@ defmodule WandererApp.Map.Operations.Transfer do
            "slug" => map.slug,
            "description" => map.description
          },
-         "systems" => Enum.map(systems, &export_system/1),
+         "systems" => Enum.map(systems, &export_system(&1, include_signatures)),
          "connections" => Enum.map(connections, &export_connection/1),
          "signatures" => export_signatures(systems, include_signatures)
        }}
@@ -79,6 +79,7 @@ defmodule WandererApp.Map.Operations.Transfer do
     imported_systems =
       systems
       |> Enum.filter(&is_map/1)
+      |> Enum.map(&drop_signature_link(&1, include_signatures))
       |> Enum.map(&import_system(map_id, &1, user_id, character_id, existing_ids))
       |> Enum.count(& &1)
 
@@ -105,8 +106,8 @@ defmodule WandererApp.Map.Operations.Transfer do
 
   # -- export helpers ------------------------------------------------------------------------
 
-  defp export_system(system) do
-    %{
+  defp export_system(system, include_signatures) do
+    exported = %{
       "solar_system_id" => system.solar_system_id,
       "position" => %{"x" => system.position_x, "y" => system.position_y},
       "name" => system.name,
@@ -118,6 +119,12 @@ defmodule WandererApp.Map.Operations.Transfer do
       "temporary_name" => system.temporary_name,
       "locked" => system.locked
     }
+
+    # the link names a signature, so it only travels with the signatures: without them it would
+    # point at something the target map never gets
+    if include_signatures,
+      do: Map.put(exported, "linked_sig_eve_id", system.linked_sig_eve_id),
+      else: exported
   end
 
   defp export_connection(connection) do
@@ -159,7 +166,8 @@ defmodule WandererApp.Map.Operations.Transfer do
       "kind" => signature.kind,
       "group" => signature.group,
       "type" => signature.type,
-      "custom_info" => signature.custom_info
+      "custom_info" => signature.custom_info,
+      "linked_system_id" => signature.linked_system_id
     }
   end
 
@@ -175,6 +183,10 @@ defmodule WandererApp.Map.Operations.Transfer do
     end
   end
 
+  # a link to a signature means nothing on a map that does not get the signatures
+  defp drop_signature_link(system, true), do: system
+  defp drop_signature_link(system, false), do: Map.delete(system, "linked_sig_eve_id")
+
   defp import_system(map_id, system, user_id, character_id, existing_ids) do
     with {:ok, solar_system_id} <- parse_solar_system_id(system["solar_system_id"]),
          :ok <-
@@ -184,8 +196,10 @@ defmodule WandererApp.Map.Operations.Transfer do
              user_id,
              character_id
            ) do
-      # a system that was already on the map keeps whatever the map has for it
       if MapSet.member?(existing_ids, solar_system_id) do
+        # a system already on the map keeps what it has, but takes what it is missing: somebody
+        # importing a chain wants the notes and the colours that come with it
+        fill_missing_system_attributes(map_id, solar_system_id, system)
         false
       else
         apply_system_attributes(map_id, solar_system_id, system)
@@ -205,20 +219,51 @@ defmodule WandererApp.Map.Operations.Transfer do
     {"status", :status, :update_system_status},
     {"tag", :tag, :update_system_tag},
     {"temporary_name", :temporary_name, :update_system_temporary_name},
-    {"locked", :locked, :update_system_locked}
+    {"locked", :locked, :update_system_locked},
+    {"linked_sig_eve_id", :linked_sig_eve_id, :update_system_linked_sig_eve_id}
   ]
 
   defp apply_system_attributes(map_id, solar_system_id, system) do
     Enum.each(@system_attributes, fn {key, attribute, fun} ->
-      case Map.get(system, key) do
-        value when value in [nil, "", false] ->
-          :ok
-
-        value ->
-          apply(Server, fun, [map_id, %{:solar_system_id => solar_system_id, attribute => value}])
-      end
+      apply_attribute(map_id, solar_system_id, system, {key, attribute, fun})
     end)
   end
+
+  # `locked` defaults to false, so on a system already on the map there is no telling "nobody set
+  # it" from "somebody unlocked it". Whoever has the system decides whether it is locked.
+  @fillable_system_attributes Enum.reject(@system_attributes, &match?({"locked", _, _}, &1))
+
+  defp fill_missing_system_attributes(map_id, solar_system_id, system) do
+    case WandererApp.MapSystemRepo.get_by_map_and_solar_system_id(map_id, solar_system_id) do
+      {:ok, current} when not is_nil(current) ->
+        Enum.each(@fillable_system_attributes, fn {_key, attribute, _fun} = definition ->
+          if blank?(Map.get(current, attribute)) do
+            apply_attribute(map_id, solar_system_id, system, definition)
+          end
+        end)
+
+      _ ->
+        apply_system_attributes(map_id, solar_system_id, system)
+    end
+  end
+
+  defp apply_attribute(map_id, solar_system_id, system, {key, attribute, fun}) do
+    case Map.get(system, key) do
+      value when value in [nil, "", false] ->
+        :ok
+
+      value ->
+        apply(Server, fun, [map_id, %{:solar_system_id => solar_system_id, attribute => value}])
+    end
+  end
+
+  # status 0 is "nothing said about this system", which an import is free to fill in
+  defp blank?(nil), do: true
+  defp blank?(""), do: true
+  defp blank?(0), do: true
+  defp blank?([]), do: true
+  defp blank?("[]"), do: true
+  defp blank?(_value), do: false
 
   defp import_connections(map_id, connections, user_id, character_id) do
     existing_pairs = existing_connection_pairs(map_id)
@@ -304,7 +349,8 @@ defmodule WandererApp.Map.Operations.Transfer do
           "kind",
           "group",
           "type",
-          "custom_info"
+          "custom_info",
+          "linked_system_id"
         ])
         |> Map.new(fn {key, value} -> {String.to_existing_atom(key), value} end)
         |> Map.put(:system_id, system_id)
