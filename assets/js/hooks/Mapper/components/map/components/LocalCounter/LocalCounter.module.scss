@@ -32,11 +32,7 @@
     font-size: var(--rf-local-counter-font-size, 9px);
     line-height: var(--rf-local-counter-line-height, 9px);
     font-weight: var(--rf-local-counter-font-weight, 500);
-
-    @-moz-document url-prefix() {
-      position: relative;
-      top: -1px;
-    }
+    white-space: nowrap;
   }
 }
 
@@ -48,7 +44,7 @@
 
     & > span {
       position: relative;
-      top: -1px;
+      top: 0;
     }
   }
 }

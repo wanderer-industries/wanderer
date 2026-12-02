@@ -80,11 +80,12 @@ const useItemTemplate = () => {
       const regionClass = SPACE_TO_CLASS[REGIONS_MAP[region_id]] || null;
       const showTempName = item.dynamic.temporary_name != null;
       const showCustomName = item.dynamic.name != null && item.dynamic.name !== solar_system_name;
+      const hasNamedOnlineCharacterOnNewRow = showCustomName && onlineCharacters.length === 1;
 
       return (
         <div
           className={clsx(
-            'w-full box-border px-3.5 py-1 h-[48px] cursor-pointer',
+            'w-full box-border px-3.5 py-1 h-[60px] cursor-pointer',
             'bg-transparent hover:bg-stone-800/30 transition-all !duration-250 ease-in-out',
             {
               'surface-hover': options.odd,
@@ -145,14 +146,17 @@ const useItemTemplate = () => {
               </div>
             </div>
             <div className="flex gap-1.5 text-[13px] pl-[2px] items-center h-[20px]">
+              {!hasNamedOnlineCharacterOnNewRow && (
+                <LocalCounter
+                  disableInteractive
+                  className="[&_span]:!text-[12px] [&_i]:!text-[13px]"
+                  hasUserCharacters={hasOnlineUserCharacters}
+                  localCounterCharacters={onlineCharacters}
+                />
+              )}
               <LocalCounter
                 disableInteractive
-                className="[&_span]:!text-[12px] [&_i]:!text-[13px]"
-                hasUserCharacters={hasOnlineUserCharacters}
-                localCounterCharacters={onlineCharacters}
-              />
-              <LocalCounter
-                disableInteractive
+                showSingleCharacterName={false}
                 className="[&_span]:!text-[12px] [&_i]:!text-[13px] text-stone-[400]"
                 contentClassName={clsx('!text-stone-500', { ['!text-yellow-600']: hasOfflineUserCharacters })}
                 hasUserCharacters={hasOfflineUserCharacters}
@@ -185,6 +189,16 @@ const useItemTemplate = () => {
               )}
               {/*kek*/}
             </div>
+            {hasNamedOnlineCharacterOnNewRow && (
+              <div className="flex gap-1.5 text-[13px] pl-[2px] items-center h-[12px]">
+                <LocalCounter
+                  disableInteractive
+                  className="[&_span]:!text-[12px] [&_i]:!text-[13px]"
+                  hasUserCharacters={hasOnlineUserCharacters}
+                  localCounterCharacters={onlineCharacters}
+                />
+              </div>
+            )}
           </div>
         </div>
       );
@@ -307,7 +321,7 @@ export const TopSearchSidebar = ({ show, onHide }: TopSearchSidebarProps) => {
 
         <VirtualScroller
           items={filtered}
-          itemSize={48}
+          itemSize={60}
           itemTemplate={itemTemplate}
           className={clsx(
             classes.VirtualScroller,
