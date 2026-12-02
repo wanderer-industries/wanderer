@@ -22,6 +22,10 @@ import { useLocalCounter } from '@/hooks/Mapper/components/hooks/useLocalCounter
 export const SolarSystemNodeTheme = memo((props: NodeProps<MapSolarSystemType>) => {
   const nodeVars = useSolarSystemNode(props);
   const { localCounterCharacters } = useLocalCounter(nodeVars);
+  const hasNamedCharacterOnNewRow =
+    nodeVars.customName != null &&
+    nodeVars.customName !== nodeVars.solarSystemName &&
+    localCounterCharacters.length === 1;
   const { killsCount: localKillsCount, killsActivityType: localKillsActivityType } = useNodeKillsCount(
     nodeVars.solarSystemId,
   );
@@ -77,6 +81,7 @@ export const SolarSystemNodeTheme = memo((props: NodeProps<MapSolarSystemType>) 
           {
             [classes.selected]: nodeVars.selected,
             [classes.rally]: nodeVars.isRally,
+            [classes.hasNamedCharacterRow]: hasNamedCharacterOnNewRow,
           },
         )}
         onMouseDownCapture={e => nodeVars.dbClick(e)}
@@ -143,12 +148,22 @@ export const SolarSystemNodeTheme = memo((props: NodeProps<MapSolarSystemType>) 
                   )}
                 </div>
 
+                {!hasNamedCharacterOnNewRow && (
+                  <LocalCounter
+                    hasUserCharacters={nodeVars.hasUserCharacters}
+                    localCounterCharacters={localCounterCharacters}
+                  />
+                )}
+              </div>
+            </div>
+            {hasNamedCharacterOnNewRow && (
+              <div className={classes.NamedCharacterRow}>
                 <LocalCounter
                   hasUserCharacters={nodeVars.hasUserCharacters}
                   localCounterCharacters={localCounterCharacters}
                 />
               </div>
-            </div>
+            )}
           </>
         )}
       </div>
