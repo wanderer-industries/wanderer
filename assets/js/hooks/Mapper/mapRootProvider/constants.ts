@@ -10,6 +10,7 @@ import {
   MiniMapPlacement,
   OnTheMapSettingsType,
   PingsPlacement,
+  ZoomBarPlacement,
   RoutesByType,
   RoutesType,
 } from '@/hooks/Mapper/mapRootProvider/types.ts';
@@ -28,6 +29,7 @@ export const STORED_INTERFACE_DEFAULT_VALUES: InterfaceStoredSettings = {
   theme: AvailableThemes.default,
   pingsPlacement: PingsPlacement.rightTop,
   minimapPlacement: MiniMapPlacement.rightBottom,
+  zoomBarPlacement: ZoomBarPlacement.rightBottom,
   hideBookmarkWarning: false,
   dotlanBehavior: DotlanBehavior.system,
   killActivityNotifications: false,

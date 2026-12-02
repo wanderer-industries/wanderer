@@ -117,6 +117,7 @@ export enum InterfaceStoredSettingsProps {
   isShowUnsplashedSignatures = 'isShowUnsplashedSignatures',
   isShowBackgroundPattern = 'isShowBackgroundPattern',
   isSoftBackground = 'isSoftBackground',
+  zoomBarPlacement = 'zoomBarPlacement',
   killActivityNotifications = 'killActivityNotifications',
   killActivitySounds = 'killActivitySounds',
   theme = 'theme',

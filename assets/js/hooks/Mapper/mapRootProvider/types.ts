@@ -17,6 +17,14 @@ export enum MiniMapPlacement {
   hide = 'hide',
 }
 
+export enum ZoomBarPlacement {
+  rightTop = 'rightTop',
+  rightBottom = 'rightBottom',
+  leftTop = 'leftTop',
+  leftBottom = 'leftBottom',
+  hide = 'hide',
+}
+
 export enum PingsPlacement {
   rightTop = 'rightTop',
   rightBottom = 'rightBottom',
@@ -53,6 +61,7 @@ export type InterfaceStoredSettings = {
   isSoftBackground: boolean;
   theme: AvailableThemes;
   minimapPlacement: MiniMapPlacement;
+  zoomBarPlacement: ZoomBarPlacement;
   pingsPlacement: PingsPlacement;
   hideBookmarkWarning: boolean;
   dotlanBehavior: DotlanBehavior;
