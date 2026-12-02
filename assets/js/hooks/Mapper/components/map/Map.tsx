@@ -4,7 +4,18 @@ import { MapHandlers, OutCommand, OutCommandHandler } from '@/hooks/Mapper/types
 import { ctxManager } from '@/hooks/Mapper/utils/contextManager.ts';
 import type { PanelPosition } from '@reactflow/core';
 import clsx from 'clsx';
-import { ForwardedRef, forwardRef, MouseEvent, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  ChangeEvent,
+  CSSProperties,
+  ForwardedRef,
+  forwardRef,
+  MouseEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import ReactFlow, {
   Background,
   Edge,
@@ -78,7 +89,7 @@ interface MapCompProps {
   onAddSystem?: OnMapAddSystemCallback;
   onSelectionContextMenu?: NodeSelectionMouseHandler;
   onChangeViewport?: (viewport: MapViewport) => void;
-  minimapClasses?: string;
+  minimapStyle?: CSSProperties;
   isShowMinimap?: boolean;
   onSystemContextMenu: (event: MouseEvent<Element>, systemId: string) => void;
   showKSpaceBG?: boolean;
@@ -90,12 +101,13 @@ interface MapCompProps {
   minimapPlacement?: PanelPosition;
   localShowShipName?: boolean;
   defaultViewport?: Viewport;
+  zoomControlStyle?: CSSProperties;
 }
 
 const MapComp = ({
   refn,
   onCommand,
-  minimapClasses,
+  minimapStyle,
   onSelectionChange,
   onSystemContextMenu,
   onConnectionInfoClick,
@@ -112,8 +124,11 @@ const MapComp = ({
   localShowShipName = false,
   onChangeViewport,
   defaultViewport,
+  zoomControlStyle,
 }: MapCompProps) => {
-  const { getNodes, setViewport } = useReactFlow();
+  const { getNodes, getViewport, setViewport } = useReactFlow();
+  const [zoom, setZoom] = useState(defaultViewport?.zoom ?? 1);
+  const mapRootRef = useRef<HTMLDivElement>(null);
   const [nodes, , onNodesChange] = useNodesState<Node<SolarSystemRawType>>(initialNodes);
   const [edges, , onEdgesChange] = useEdgesState<Edge<SolarSystemConnection>>(initialEdges);
 
@@ -185,9 +200,35 @@ const MapComp = ({
   );
 
   const handleMoveEnd: OnMoveEnd = useCallback((_, viewport) => {
+    setZoom(viewport.zoom);
     // @ts-ignore
     refVars.current.onChangeViewport?.(viewport);
   }, []);
+
+  const handleZoomChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const nextZoom = Number(event.target.value);
+      const viewport = getViewport();
+      const bounds = mapRootRef.current?.getBoundingClientRect();
+
+      if (!bounds) {
+        return;
+      }
+
+      const centerX = bounds.width / 2;
+      const centerY = bounds.height / 2;
+      const nextViewport = {
+        x: centerX - ((centerX - viewport.x) / viewport.zoom) * nextZoom,
+        y: centerY - ((centerY - viewport.y) / viewport.zoom) * nextZoom,
+        zoom: nextZoom,
+      };
+
+      setZoom(nextZoom);
+      setViewport(nextViewport);
+      refVars.current.onChangeViewport?.(nextViewport);
+    },
+    [getViewport, setViewport],
+  );
 
   const handleNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -226,14 +267,17 @@ const MapComp = ({
       return;
     }
 
+    setZoom(defaultViewport.zoom);
     setViewport(defaultViewport);
   }, [defaultViewport, prevViewport, setViewport]);
 
   return (
     <>
       <div
+        ref={mapRootRef}
         data-window-id={MAP_ROOT_ID}
         className={clsx(classes.MapRoot, { [classes.BackgroundAlternateColor]: isSoftBackground })}
+        style={{ flex: 'none' }}
       >
         <ReactFlow
           nodes={nodes}
@@ -291,10 +335,25 @@ const MapComp = ({
           selectionMode={SelectionMode.Partial}
         >
           {isShowMinimap && (
-            <MiniMap pannable zoomable ariaLabel="Mini map" className={minimapClasses} position={minimapPlacement} />
+            <MiniMap pannable zoomable ariaLabel="Mini map" style={minimapStyle} position={minimapPlacement} />
           )}
           {isShowBackgroundPattern && <Background variant={variant} gap={gap} size={size} color={color} />}
         </ReactFlow>
+        {zoomControlStyle && (
+          <div className={classes.ZoomControl} style={zoomControlStyle}>
+            <span className={classes.ZoomValue}>{Math.round(zoom * 100)}%</span>
+            <input
+              aria-label="Zoom map"
+              className={classes.ZoomSlider}
+              type="range"
+              min="0.2"
+              max="1.5"
+              step="0.01"
+              value={zoom}
+              onChange={handleZoomChange}
+            />
+          </div>
+        )}
         {/* <button className="z-auto btn btn-primary absolute top-20 right-20" onClick={handleGetPassages}>
           Test // DON NOT REMOVE
         </button> */}

@@ -11,4 +11,4 @@ export type OnMapSelectionChange = (event: {
 
 export type OnMapAddSystemCallback = (props: { coordinates: XYPosition | null }) => void;
 
-export type MapViewport = { zoom: 1; x: 0; y: 0 };
+export type MapViewport = { zoom: number; x: number; y: number };

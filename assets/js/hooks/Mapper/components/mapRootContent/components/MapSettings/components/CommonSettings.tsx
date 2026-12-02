@@ -3,6 +3,7 @@ import {
   PINGS_PLACEMENT,
   THEME_SETTING,
   UI_CHECKBOXES_PROPS,
+  ZOOM_BAR_PLACEMENT,
 } from '@/hooks/Mapper/components/mapRootContent/components/MapSettings/constants.ts';
 import { useMapSettings } from '@/hooks/Mapper/components/mapRootContent/components/MapSettings/MapSettingsProvider.tsx';
 import { SettingsListItem } from '@/hooks/Mapper/components/mapRootContent/components/MapSettings/types.ts';
@@ -38,6 +39,7 @@ export const CommonSettings = () => {
       <div className="border-b-2 border-dotted border-stone-700/50 h-px my-3" />
 
       <div className="grid grid-cols-[1fr_auto]">{renderSettingItem(MINI_MAP_PLACEMENT)}</div>
+      <div className="grid grid-cols-[1fr_auto]">{renderSettingItem(ZOOM_BAR_PLACEMENT)}</div>
       <div className="grid grid-cols-[1fr_auto]">{renderSettingItem(PINGS_PLACEMENT)}</div>
       <div className="grid grid-cols-[1fr_auto]">{renderSettingItem(THEME_SETTING)}</div>
 
