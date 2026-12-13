@@ -5,7 +5,7 @@ defmodule WandererAppWeb.MapRefresh do
     ~H"""
     <div id="map-refresh" class="socket">
       <div class="flex z-100 h-full w-full items-center justify-center z-auto">
-        <p class="text-[30px] ">
+        <p class="text-[1.875rem] ">
           <span id="version-update-seconds"></span>
         </p>
       </div>

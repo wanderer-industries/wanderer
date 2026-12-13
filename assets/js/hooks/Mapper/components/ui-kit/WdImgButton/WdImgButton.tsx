@@ -49,7 +49,13 @@ export const WdImgButton = ({
       )}
       onClick={disabled ? undefined : onClick}
     >
-      {source && <img src={source} width={width} height={height} className="external-icon" />}
+      {source && (
+        <img
+          src={source}
+          style={{ width: `${width / 16}rem`, height: `${height / 16}rem` }}
+          className="external-icon"
+        />
+      )}
     </div>
   );
 

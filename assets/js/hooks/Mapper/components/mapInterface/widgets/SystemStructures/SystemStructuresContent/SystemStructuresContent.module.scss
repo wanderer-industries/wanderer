@@ -1,12 +1,12 @@
 .TableRowCompact {
-  height: var(--rf-table-row-compact-height, 8px);
-  max-height: var(--rf-table-row-compact-height, 8px);
-  font-size: var(--rf-table-font-size, 12px) !important;
-  line-height: var(--rf-table-row-compact-line-height, 8px);
+  height: var(--rf-table-row-compact-height, 0.5rem);
+  max-height: var(--rf-table-row-compact-height, 0.5rem);
+  font-size: var(--rf-table-font-size, 0.75rem) !important;
+  line-height: var(--rf-table-row-compact-line-height, 0.5rem);
 }
 
 .Table {
-  font-size: var(--rf-table-font-size, 12px);
+  font-size: var(--rf-table-font-size, 0.75rem);
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;

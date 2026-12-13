@@ -20,7 +20,7 @@ export const SvgIconWrapper = ({
       height={height}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={clsx('w-[19px] h-[19px]', className)}
+      className={clsx('w-[1.1875rem] h-[1.1875rem]', className)}
       {...props}
     >
       {children}

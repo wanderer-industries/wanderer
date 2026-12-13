@@ -6,20 +6,20 @@
 
 .wdTooltipSizeXs {
   font-size: var(--rf-tooltip-size-xs-font-size, 0.7rem);
-  max-width: var(--rf-tooltip-size-xs-max-width, 150px);
+  max-width: var(--rf-tooltip-size-xs-max-width, 9.375rem);
 }
 
 .wdTooltipSizeSm {
   font-size: var(--rf-tooltip-size-sm-font-size, 0.8rem);
-  max-width: var(--rf-tooltip-size-sm-max-width, 200px);
+  max-width: var(--rf-tooltip-size-sm-max-width, 12.5rem);
 }
 
 .wdTooltipSizeMd {
   font-size: var(--rf-tooltip-size-md-font-size, 0.9rem);
-  max-width: var(--rf-tooltip-size-md-max-width, 250px);
+  max-width: var(--rf-tooltip-size-md-max-width, 15.625rem);
 }
 
 .wdTooltipSizeLg {
   font-size: var(--rf-tooltip-size-lg-font-size, 1rem) !important;
-  min-width: var(--rf-tooltip-size-lg-min-width, 350px);
+  min-width: var(--rf-tooltip-size-lg-min-width, 21.875rem);
 }

@@ -69,18 +69,18 @@
 
 .p-datatable-thead {
   th, th.p-sortable-column {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: bold;
-    padding: 3px 4px;
+    padding: 0.1875rem 0.25rem;
   }
 }
 
 .p-selectable-row td {
-  padding: 4px 4px;
+  padding: 0.25rem 0.25rem;
 }
 
 .p-datatable.p-datatable-sm .p-datatable-tbody > tr > td {
-  padding: 3px 4px;
+  padding: 0.1875rem 0.25rem;
 }
 
 .p-sortable-column > .p-column-header-content > span:last-child {
@@ -93,12 +93,12 @@
 
 .p-dropdown-label, .p-inputtext {
   padding: 0.25rem 0.75rem;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .p-dropdown-item {
   padding: 0.25rem 0.5rem;
-  font-size: 14px;
+  font-size: 0.875rem;
   width: 100%;
 
   .p-dropdown-item-label {
@@ -108,12 +108,12 @@
 
 .p-dropdown-item-group {
   padding: 0.25rem 0.75rem;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .p-dropdown-trigger {
-  width: 14px;
-  margin: 0 12px;
+  width: 0.875rem;
+  margin: 0 0.75rem;
 }
 
 .p-dropdown-empty-message {
@@ -241,7 +241,7 @@
 
 .p-toast .p-toast-message .p-toast-detail {
   color: #c0c0c0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .p-toast .p-toast-icon-close {

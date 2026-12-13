@@ -143,9 +143,9 @@ export const SystemStructuresDialog: React.FC<StructuresEditDialogProps> = ({
       visible={visible}
       onHide={onClose}
       header={`Edit Structure - ${editData.name ?? ''}`}
-      className={clsx('myStructuresDialog', 'text-stone-200 w-full max-w-md')}
+      className={clsx('myStructuresDialog', 'text-stone-200 w-full max-w-[min(28rem,95vw)]')}
     >
-      <div className="flex flex-col gap-2 text-[14px]">
+      <div className="flex flex-col gap-2 text-[0.875rem]">
         <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center">
           <span>Type:</span>
           <input readOnly className="p-inputtext p-component cursor-not-allowed" value={editData.structureType ?? ''} />

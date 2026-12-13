@@ -539,7 +539,7 @@ defmodule WandererAppWeb.Maps.MapNotificationsComponent do
                 ]}
               >
                 <span class={[
-                  "absolute top-0.5 h-[18px] w-[18px] rounded-[2px] border transition-[left,background-color,border-color] duration-200 ease-out",
+                  "absolute top-0.5 h-[1.125rem] w-[1.125rem] rounded-[2px] border transition-[left,background-color,border-color] duration-200 ease-out",
                   if(@form_enabled?,
                     do: "left-[calc(100%-1.25rem)] border-sky-300/80 bg-sky-300",
                     else: "left-0.5 border-neutral-500 bg-neutral-500"
@@ -547,7 +547,7 @@ defmodule WandererAppWeb.Maps.MapNotificationsComponent do
                 ]}>
                 </span>
                 <span class={[
-                  "absolute inset-y-0 left-2 right-7 flex items-center justify-start text-[10px] font-medium uppercase tracking-wide text-sky-200 transition-all duration-200 ease-out",
+                  "absolute inset-y-0 left-2 right-7 flex items-center justify-start text-[0.625rem] font-medium uppercase tracking-wide text-sky-200 transition-all duration-200 ease-out",
                   if(@form_enabled?,
                     do: "translate-x-0 opacity-100",
                     else: "-translate-x-1 opacity-0"
@@ -556,7 +556,7 @@ defmodule WandererAppWeb.Maps.MapNotificationsComponent do
                   Enabled
                 </span>
                 <span class={[
-                  "absolute inset-y-0 left-7 right-2 flex items-center justify-end text-[10px] font-medium uppercase tracking-wide text-neutral-400 transition-all duration-200 ease-out",
+                  "absolute inset-y-0 left-7 right-2 flex items-center justify-end text-[0.625rem] font-medium uppercase tracking-wide text-neutral-400 transition-all duration-200 ease-out",
                   if(@form_enabled?, do: "translate-x-1 opacity-0", else: "translate-x-0 opacity-100")
                 ]}>
                   Disabled

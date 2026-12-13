@@ -266,7 +266,7 @@ export const WdTooltip = forwardRef(
         ref={tooltipRef}
         className={clsx(
           classes.tooltip,
-          'absolute px-2 py-1',
+          'fixed px-2 py-1',
           'border rounded-sm border-green-300 border-opacity-10 bg-stone-900 bg-opacity-90',
           {
             'pointer-events-auto': interactive,

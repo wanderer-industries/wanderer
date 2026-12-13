@@ -3,6 +3,7 @@ import { DetailedKill } from '@/hooks/Mapper/types/kills';
 import { VirtualScroller } from 'primereact/virtualscroller';
 import { useSystemKillsItemTemplate } from '../hooks/useSystemKillsItemTemplate';
 import clsx from 'clsx';
+import { useGlobalUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/hooks/useUserUiScale.ts';
 import { WithClassName } from '@/hooks/Mapper/types/common.ts';
 
 export const KILLS_ROW_HEIGHT = 40;
@@ -48,11 +49,12 @@ export const SystemKillsList = ({
   }, [kills, timeRange, limit]);
 
   const itemTemplate = useSystemKillsItemTemplate(onlyOneSystem);
+  const scaleFactor = useGlobalUiScaleFactor();
 
   return (
     <VirtualScroller
       items={processedKills}
-      itemSize={KILLS_ROW_HEIGHT}
+      itemSize={Math.round(KILLS_ROW_HEIGHT * scaleFactor)}
       itemTemplate={itemTemplate}
       className={clsx(
         'w-full flex-1 select-none !h-full overflow-x-hidden overflow-y-auto custom-scrollbar',

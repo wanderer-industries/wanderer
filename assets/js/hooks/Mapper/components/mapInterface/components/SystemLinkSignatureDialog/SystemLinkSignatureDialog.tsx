@@ -133,7 +133,7 @@ export const SystemLinkSignatureDialog = ({ data, setVisible }: SystemLinkSignat
       header="Select signature to link"
       visible
       draggable={true}
-      style={{ width: '500px' }}
+      style={{ width: '31.25rem', maxWidth: '95vw' }}
       onHide={handleHide}
       contentClassName="!p-0"
     >

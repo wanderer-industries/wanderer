@@ -277,7 +277,7 @@
     :if={@live_action in [:authorize]}
     id="authorize-character-modal"
     title="Authorize Character"
-    class="!w-[400px]"
+    class="!w-[min(25rem,calc(100vw-2rem))]"
     show
     on_cancel={JS.patch(~p"/characters")}
   >

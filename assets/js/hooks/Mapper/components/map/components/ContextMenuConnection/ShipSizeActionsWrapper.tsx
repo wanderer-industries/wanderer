@@ -4,7 +4,7 @@ import { WdShipSizeSelector, WdShipSizeSelectorProps } from '@/hooks/Mapper/comp
 export const ShipSizeActionsWrapper = (props: WdShipSizeSelectorProps) => {
   return (
     <LayoutEventBlocker className="flex flex-col gap-1 w-[100%] h-full px-2 pt-[4px]">
-      <div className="text-[12px] text-stone-500 font-semibold">Ship size:</div>
+      <div className="text-[0.75rem] text-stone-500 font-semibold">Ship size:</div>
 
       <WdShipSizeSelector {...props} />
     </LayoutEventBlocker>

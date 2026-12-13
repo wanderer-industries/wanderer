@@ -113,7 +113,7 @@ export const WormholeSignaturesDialog = ({ visible, onHide }: WormholeSignatures
       visible={visible}
       draggable={false}
       resizable={false}
-      className="w-[950px] h-[600px]"
+      className="w-[59.375rem] max-w-[95vw] h-[37.5rem] max-h-[90vh]"
       onHide={onHide}
       contentClassName="!p-0 flex flex-col h-full"
     >
@@ -137,31 +137,35 @@ export const WormholeSignaturesDialog = ({ visible, onHide }: WormholeSignatures
 
       <div className="flex-1 p-3 overflow-x-hidden">
         <DataTable value={filtered} size="small" scrollable scrollHeight="flex" stripedRows>
-          <Column header="Type" body={renderName} className="w-[160px]" bodyClassName="whitespace-normal break-words" />
-          <Column header="Spawns In" body={renderSpawns} bodyClassName="whitespace-normal break-words text-[13px]" />
+          <Column header="Type" body={renderName} className="w-[10rem]" bodyClassName="whitespace-normal break-words" />
+          <Column
+            header="Spawns In"
+            body={renderSpawns}
+            bodyClassName="whitespace-normal break-words text-[0.8125rem]"
+          />
           <Column
             field="lifetime"
             header="Lifetime"
-            className="w-[90px]"
-            bodyClassName="whitespace-normal break-words text-[13px]"
+            className="w-[5.625rem]"
+            bodyClassName="whitespace-normal break-words text-[0.8125rem]"
           />
           <Column
             header="Total Mass"
-            className="w-[120px]"
+            className="w-[7.5rem]"
             body={(w: WormholeDataRaw) => kgToTons(w.total_mass)}
-            bodyClassName="whitespace-normal break-words text-[13px]"
+            bodyClassName="whitespace-normal break-words text-[0.8125rem]"
           />
           <Column
             header="Max/jump"
-            className="w-[120px]"
+            className="w-[7.5rem]"
             body={(w: WormholeDataRaw) => kgToTons(w.max_mass_per_jump)}
-            bodyClassName="whitespace-normal break-words text-[13px]"
+            bodyClassName="whitespace-normal break-words text-[0.8125rem]"
           />
           <Column
             header="Respawn"
-            className="w-[150px]"
+            className="w-[9.375rem]"
             body={renderRespawn}
-            bodyClassName="whitespace-normal break-words text-[13px]"
+            bodyClassName="whitespace-normal break-words text-[0.8125rem]"
           />
         </DataTable>
       </div>

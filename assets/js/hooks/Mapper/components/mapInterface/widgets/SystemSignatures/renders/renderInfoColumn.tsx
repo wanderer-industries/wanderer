@@ -18,35 +18,35 @@ export const renderInfoColumn = (row: SystemSignature) => {
 
     return (
       <div className="flex justify-start items-center gap-[4px]">
-        {row.temporary_name && <span className={clsx('text-[12px]')}>{row.temporary_name}</span>}
+        {row.temporary_name && <span className={clsx('text-[0.75rem]')}>{row.temporary_name}</span>}
 
         {customInfo.time_status === TimeStatus._1h && (
           <WdTooltipWrapper offset={5} position={TooltipPosition.bottom} content="Signature marked as EOL">
-            <div className="pi pi-clock text-red-400 text-[11px] mr-[2px]"></div>
+            <div className="pi pi-clock text-red-400 text-[0.6875rem] mr-[2px]"></div>
           </WdTooltipWrapper>
         )}
 
         {customInfo.time_status === TimeStatus._4h && (
           <WdTooltipWrapper offset={5} position={TooltipPosition.bottom} content="Signature marked as 4H EOL">
-            <div className="pi pi-clock text-fuchsia-400 text-[11px] mr-[2px]"></div>
+            <div className="pi pi-clock text-fuchsia-400 text-[0.6875rem] mr-[2px]"></div>
           </WdTooltipWrapper>
         )}
 
         {customInfo.time_status === TimeStatus._4h30m && (
           <WdTooltipWrapper offset={5} position={TooltipPosition.bottom} content="Signature marked as 4.5H EOL">
-            <div className="pi pi-clock text-indigo-300 text-[11px] mr-[2px]"></div>
+            <div className="pi pi-clock text-indigo-300 text-[0.6875rem] mr-[2px]"></div>
           </WdTooltipWrapper>
         )}
 
         {customInfo.isCrit && (
           <WdTooltipWrapper offset={5} position={TooltipPosition.bottom} content="Signature marked as Crit">
-            <div className="pi pi-clock text-fuchsia-400 text-[11px] mr-[2px]"></div>
+            <div className="pi pi-clock text-fuchsia-400 text-[0.6875rem] mr-[2px]"></div>
           </WdTooltipWrapper>
         )}
 
         {customInfo.mass_status === MassState.half && (
           <WdTooltipWrapper offset={5} position={TooltipPosition.bottom} content="Signature marked as Half mass">
-            <div className="pi pi-exclamation-triangle text-orange-300 text-[11px] mr-[2px]"></div>
+            <div className="pi pi-exclamation-triangle text-orange-300 text-[0.6875rem] mr-[2px]"></div>
           </WdTooltipWrapper>
         )}
 
@@ -56,14 +56,14 @@ export const renderInfoColumn = (row: SystemSignature) => {
             position={TooltipPosition.bottom}
             content="Signature marked as Verge of collapse"
           >
-            <div className="pi pi-exclamation-triangle text-red-400 text-[11px] mr-[2px]"></div>
+            <div className="pi pi-exclamation-triangle text-red-400 text-[0.6875rem] mr-[2px]"></div>
           </WdTooltipWrapper>
         )}
 
         {row.type && (
           <WHClassView
-            className="text-[11px]"
-            classNameWh="!text-[11px] !font-bold"
+            className="text-[0.6875rem]"
+            classNameWh="!text-[0.6875rem] !font-bold"
             hideWhClass={!!destTypeOption || !!row.linked_system}
             whClassName={row.type}
             noOffset
@@ -89,7 +89,7 @@ export const renderInfoColumn = (row: SystemSignature) => {
         )}
         {row.description && (
           <WdTooltipWrapper content={row.description}>
-            <span className={clsx(PrimeIcons.EXCLAMATION_CIRCLE, 'text-[12px]')}></span>
+            <span className={clsx(PrimeIcons.EXCLAMATION_CIRCLE, 'text-[0.75rem]')}></span>
           </WdTooltipWrapper>
         )}
       </div>
@@ -101,7 +101,7 @@ export const renderInfoColumn = (row: SystemSignature) => {
       {renderName(row)}{' '}
       {row.description && (
         <WdTooltipWrapper content={row.description}>
-          <span className={clsx(PrimeIcons.EXCLAMATION_CIRCLE, 'text-[12px]')}></span>
+          <span className={clsx(PrimeIcons.EXCLAMATION_CIRCLE, 'text-[0.75rem]')}></span>
         </WdTooltipWrapper>
       )}
     </div>

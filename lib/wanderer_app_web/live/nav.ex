@@ -19,6 +19,20 @@ defmodule WandererAppWeb.Nav do
       socket.assigns.current_user_role == :admin
 
     latest_post = WandererApp.Blog.recent_posts(1) |> List.first()
+    ui_scale = extract_ui_scale(socket.assigns[:current_user])
+
+    socket =
+      if connected?(socket) do
+        user_id =
+          case socket.assigns[:current_user] do
+            %{id: id} -> id
+            _ -> nil
+          end
+
+        push_event(socket, "ui_scale_updated", %{ui_scale: ui_scale, user_id: user_id})
+      else
+        socket
+      end
 
     {:cont,
      socket
@@ -28,6 +42,7 @@ defmodule WandererAppWeb.Nav do
        rtt_class: rtt_class(),
        show_admin: show_admin,
        show_sidebar: true,
+       ui_scale: ui_scale,
        map_subscriptions_enabled?: WandererApp.Env.map_subscriptions_enabled?(),
        legacy_characters_page_enabled?: WandererApp.Env.legacy_characters_page_enabled?(),
        app_version: WandererApp.Env.vsn(),
@@ -45,6 +60,34 @@ defmodule WandererAppWeb.Nav do
 
   defp handle_event("toggle_sidebar", _, socket) do
     {:halt, socket |> assign(:show_sidebar, not socket.assigns.show_sidebar)}
+  end
+
+  defp handle_event("update_user_ui_scale", %{"ui_scale" => raw_scale}, socket) do
+    scale = normalize_ui_scale(raw_scale)
+
+    case socket.assigns[:current_user] do
+      %WandererApp.Api.User{} = user ->
+        case WandererApp.Api.User.update_ui_scale(user, %{ui_scale: scale}) do
+          {:ok, updated_user} ->
+            merged_user = %{user | ui_scale: updated_user.ui_scale}
+
+            {:halt, %{ui_scale: updated_user.ui_scale},
+             socket
+             |> assign(:current_user, merged_user)
+             |> assign(:ui_scale, updated_user.ui_scale)
+             |> push_event("ui_scale_updated", %{
+               ui_scale: updated_user.ui_scale,
+               user_id: user.id
+             })}
+
+          {:error, _reason} ->
+            current_scale = extract_ui_scale(user)
+            {:halt, %{ui_scale: current_scale}, socket}
+        end
+
+      _ ->
+        {:halt, %{ui_scale: 100}, socket}
+    end
   end
 
   defp handle_event(_, _, socket), do: {:cont, socket}
@@ -107,4 +150,21 @@ defmodule WandererAppWeb.Nav do
   end
 
   defp rtt_class(_), do: ""
+
+  defp extract_ui_scale(%{ui_scale: scale}) when is_integer(scale), do: normalize_ui_scale(scale)
+  defp extract_ui_scale(_), do: 100
+
+  defp normalize_ui_scale(value) when is_integer(value), do: value |> max(50) |> min(200)
+
+  defp normalize_ui_scale(value) when is_float(value),
+    do: value |> round() |> normalize_ui_scale()
+
+  defp normalize_ui_scale(value) when is_binary(value) do
+    case Float.parse(value) do
+      {num, _} -> normalize_ui_scale(num)
+      :error -> 100
+    end
+  end
+
+  defp normalize_ui_scale(_), do: 100
 end

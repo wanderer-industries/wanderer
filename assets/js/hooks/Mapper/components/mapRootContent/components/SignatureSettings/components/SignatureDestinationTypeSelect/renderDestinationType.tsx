@@ -21,7 +21,7 @@ export const renderDestinationType = (option: DestinationType) => {
         {arr.map(x => (
           <WHClassView
             key={x}
-            classNameWh="!text-[11px] !font-bold"
+            classNameWh="!text-[0.6875rem] !font-bold"
             hideWhClassName
             hideTooltip
             whClassName={x}
@@ -35,7 +35,7 @@ export const renderDestinationType = (option: DestinationType) => {
 
   return (
     <WHClassView
-      classNameWh="!text-[11px] !font-bold"
+      classNameWh="!text-[0.6875rem] !font-bold"
       hideWhClassName
       hideTooltip
       whClassName={whClassName}

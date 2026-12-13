@@ -247,7 +247,7 @@ export const SignatureSettings = ({ systemId, show, onHide, signatureData }: Map
       visible={show}
       draggable
       resizable={false}
-      style={{ width: '390px' }}
+      style={{ width: '24.375rem', maxWidth: '95vw' }}
       onShow={handleShow}
       onHide={() => {
         if (!show) {
@@ -261,15 +261,15 @@ export const SignatureSettings = ({ systemId, show, onHide, signatureData }: Map
         <FormProvider {...signatureForm}>
           <form onSubmit={handleSave}>
             <div className="flex flex-col gap-2 justify-between">
-              <div className="w-full flex flex-col gap-1 p-1 min-h-[150px]">
-                <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+              <div className="w-full flex flex-col gap-1 p-1 min-h-[9.375rem]">
+                <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[0.875rem]">
                   <span>Group:</span>
                   <SignatureGroupSelect name="group" />
                 </label>
 
                 <SignatureGroupContent />
 
-                <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+                <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[0.875rem]">
                   <span>Description:</span>
                   <Controller
                     name="description"

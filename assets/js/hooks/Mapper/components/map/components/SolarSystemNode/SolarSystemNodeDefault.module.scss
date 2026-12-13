@@ -301,19 +301,19 @@
   .hasLocalCounter {
     margin-right: 2px;
     &.countAbove9 {
-      margin-right: 1.5rem;
+      margin-right: 24px;
     }
   }
 
   .lockIcon {
-    font-size: var(--rf-node-status-icon-font-size, 0.45rem);
+    font-size: var(--rf-node-status-icon-font-size, 7.2px);
     font-weight: bold;
     position: relative;
     line-height: 1;
   }
 
   .mapMarker {
-    font-size: var(--rf-node-status-icon-font-size, 0.45rem);
+    font-size: var(--rf-node-status-icon-font-size, 7.2px);
     font-weight: bold;
     position: relative;
     line-height: 1;

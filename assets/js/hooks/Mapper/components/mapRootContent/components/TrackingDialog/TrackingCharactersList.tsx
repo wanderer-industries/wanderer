@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TrackingCharacter } from '@/hooks/Mapper/types';
 import { useTracking } from '@/hooks/Mapper/components/mapRootContent/components/TrackingDialog/TrackingProvider.tsx';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
+import { getUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 
 export const TrackingCharactersList = () => {
   const [selected, setSelected] = useState<TrackingCharacter[]>([]);
@@ -12,8 +13,10 @@ export const TrackingCharactersList = () => {
   const refVars = useRef({ trackingCharacters });
   refVars.current = { trackingCharacters };
   const {
+    uiScale,
     data: { expiredCharacters },
   } = useMapRootState();
+  const scaleFactor = getUiScaleFactor(uiScale);
 
   useEffect(() => {
     setSelected(trackingCharacters.filter(x => x.tracked));
@@ -53,7 +56,7 @@ export const TrackingCharactersList = () => {
       selectionMode={null}
       selection={selected}
       onSelectionChange={e => handleChangeSelect(e.value)}
-      virtualScrollerOptions={{ itemSize: 40 }}
+      virtualScrollerOptions={{ itemSize: Math.round(40 * scaleFactor) }}
       className="relative w-full select-none min-h-0 h-full"
       resizableColumns={false}
       rowHover
@@ -61,7 +64,7 @@ export const TrackingCharactersList = () => {
     >
       <Column
         selectionMode="multiple"
-        headerClassName="h-[40px] !pl-4"
+        headerClassName="h-[2.5rem] !pl-4"
         className="w-12 max-w-12 !pl-4 [&_div]:mt-[-2px] "
       />
       <Column

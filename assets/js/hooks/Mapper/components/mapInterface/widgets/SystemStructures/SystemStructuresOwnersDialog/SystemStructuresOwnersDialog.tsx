@@ -128,9 +128,9 @@ export const SystemStructuresOwnersDialog: React.FC<StructuresOwnersEditDialogPr
       visible={visible}
       onHide={onClose}
       header={'Update All Structure Owners'}
-      className={clsx('myStructuresOwnersDialog', 'text-stone-200 w-full max-w-md')}
+      className={clsx('myStructuresOwnersDialog', 'text-stone-200 w-full max-w-[min(28rem,95vw)]')}
     >
-      <div className="flex flex-col gap-2 text-[14px]">
+      <div className="flex flex-col gap-2 text-[0.875rem]">
         <div className="flex gap-2">
           Updating the corporation name below will update all structures currently saved within the system.
         </div>

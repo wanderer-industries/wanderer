@@ -77,7 +77,7 @@ export const DefaultSettings = () => {
             />
           </div>
 
-          <span className="text-stone-500 text-[12px]">
+          <span className="text-stone-500 text-[0.75rem]">
             *Will save your current settings as the default for all new users of this map. This action will overwrite
             any existing default settings.
           </span>

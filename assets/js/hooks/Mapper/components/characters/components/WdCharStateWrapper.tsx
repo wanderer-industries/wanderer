@@ -26,7 +26,7 @@ export const WdCharStateWrapper = ({
     <div
       className={clsx(
         'overflow-hidden relative',
-        'flex w-[35px] h-[35px] rounded-[4px] border-[1px] border-solid bg-transparent cursor-pointer',
+        'flex w-[2.1875rem] h-[2.1875rem] rounded-[4px] border-[1px] border-solid bg-transparent cursor-pointer',
         'transition-colors duration-250 hover:bg-stone-300/90',
         {
           ['border-stone-800/90']: !isExpired && !isOnline,
@@ -38,8 +38,8 @@ export const WdCharStateWrapper = ({
       {isMain && (
         <span
           className={clsx(
-            'absolute top-[2px] left-[22px] w-[9px] h-[9px]',
-            'text-yellow-500 text-[9px] rounded-[1px] z-10',
+            'absolute top-[0.125rem] left-[1.375rem] w-[0.5625rem] h-[0.5625rem]',
+            'text-yellow-500 text-[0.5625rem] rounded-[1px] z-10',
             'pi',
             PrimeIcons.STAR_FILL,
           )}
@@ -48,8 +48,8 @@ export const WdCharStateWrapper = ({
       {isFollowing && (
         <span
           className={clsx(
-            'absolute top-[23px] left-[22px] w-[10px] h-[10px]',
-            'text-sky-300 text-[10px] rounded-[1px] z-10',
+            'absolute top-[1.4375rem] left-[1.375rem] w-[0.625rem] h-[0.625rem]',
+            'text-sky-300 text-[0.625rem] rounded-[1px] z-10',
             'pi pi-angle-double-right',
           )}
         />
@@ -58,8 +58,8 @@ export const WdCharStateWrapper = ({
       {isExpired && (
         <span
           className={clsx(
-            'absolute top-[4px] left-[4px] w-[10px] h-[10px]',
-            'text-red-400 text-[10px] rounded-[1px] z-10',
+            'absolute top-[0.25rem] left-[0.25rem] w-[0.625rem] h-[0.625rem]',
+            'text-red-400 text-[0.625rem] rounded-[1px] z-10',
             'pi pi-exclamation-triangle',
           )}
         />

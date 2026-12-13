@@ -1,7 +1,7 @@
 .vertical-tabs-container {
   display: flex;
   width: 100%;
-  min-height: 200px;
+  min-height: 12.5rem;
 
   .p-tabview {
     width: 100%;
@@ -10,7 +10,7 @@
   }
 
   .p-tabview-panels {
-    padding: 6px 1rem;
+    padding: 0.375rem 1rem;
     flex-grow: 1;
     height: 100%;
   }
@@ -22,7 +22,7 @@
 
   .p-tabview-nav {
     flex-direction: column;
-    width: 150px;
+    width: 9.375rem;
     min-height: 100%;
     border: none;
 
@@ -42,7 +42,7 @@
         transition: color 200ms;
 
         justify-content: flex-end;
-        padding: 10px;
+        padding: 0.625rem;
         //background-color: var(--surface-card);
         background-color: initial;
         border: none;

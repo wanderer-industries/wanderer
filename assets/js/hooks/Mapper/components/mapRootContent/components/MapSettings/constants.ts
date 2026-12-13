@@ -5,6 +5,7 @@ import {
   MiniMapPlacement,
   PingsPlacement,
 } from '@/hooks/Mapper/mapRootProvider/types.ts';
+import { DEFAULT_UI_SCALE, MAX_UI_SCALE, MIN_UI_SCALE } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 import { SettingsListItem, UserSettingsRemoteProps } from './types.ts';
 
 export const DEFAULT_REMOTE_SETTINGS = {
@@ -213,4 +214,15 @@ export const PINGS_PLACEMENT: SettingsListItem = {
   label: 'Pings Placement',
   type: 'dropdown',
   options: PINGS_PLACEMENT_OPTIONS,
+};
+
+export const UI_SCALE_SETTING: SettingsListItem = {
+  prop: 'uiScale',
+  label: 'Interface scale',
+  type: 'range',
+  min: MIN_UI_SCALE,
+  max: MAX_UI_SCALE,
+  step: 1,
+  defaultValue: DEFAULT_UI_SCALE,
+  helperText: 'Saved per user account across all maps and tabs.',
 };

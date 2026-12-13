@@ -115,7 +115,7 @@ export const SystemSettingsDialog = ({ systemId, visible, setVisible }: SystemSe
       header="System settings"
       visible={visible}
       draggable={true}
-      style={{ width: '450px' }}
+      style={{ width: '28.125rem', maxWidth: '95vw' }}
       onShow={onShow}
       onHide={() => {
         if (!visible) {
@@ -215,7 +215,7 @@ export const SystemSettingsDialog = ({ systemId, visible, setVisible }: SystemSe
 
             <div className="flex flex-col gap-1">
               <label htmlFor="username">Description</label>
-              <div className="h-[200px]">
+              <div className="h-[12.5rem]">
                 <MarkdownEditor value={description} onChange={e => setDescription(e)} height="180px" />
               </div>
             </div>

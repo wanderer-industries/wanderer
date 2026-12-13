@@ -73,6 +73,10 @@ defmodule WandererApp.Api.User do
     define(:update_balance,
       action: :update_balance
     )
+
+    define(:update_ui_scale,
+      action: :update_ui_scale
+    )
   end
 
   actions do
@@ -100,6 +104,15 @@ defmodule WandererApp.Api.User do
       validate compare(:balance, greater_than_or_equal_to: 0),
         message: "balance cannot be negative"
     end
+
+    update :update_ui_scale do
+      require_atomic? false
+
+      accept([:ui_scale])
+
+      validate compare(:ui_scale, greater_than_or_equal_to: 50, less_than_or_equal_to: 200),
+        message: "ui_scale must be between 50 and 200"
+    end
   end
 
   cloak do
@@ -119,6 +132,12 @@ defmodule WandererApp.Api.User do
       default 0.0
 
       allow_nil?(true)
+    end
+
+    attribute :ui_scale, :integer do
+      default 100
+
+      allow_nil?(false)
     end
   end
 

@@ -42,7 +42,7 @@ const renderLinkedSystemValue = (option: { value: string }) => {
   );
 };
 
-const renderLeadsToEmpty = () => <div className="flex items-center text-[14px]">No wormhole to select</div>;
+const renderLeadsToEmpty = () => <div className="flex items-center text-[0.875rem]">No wormhole to select</div>;
 
 export interface SignatureLeadsToSelectProps {
   name: string;

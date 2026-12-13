@@ -87,7 +87,7 @@ export const SystemCustomLabelDialog = ({ systemId, visible, setVisible }: Syste
       header="Edit label"
       visible={visible}
       draggable={true}
-      style={{ width: '250px' }}
+      style={{ width: '15.625rem', maxWidth: '95vw' }}
       onHide={onHide}
       onShow={onShow}
     >

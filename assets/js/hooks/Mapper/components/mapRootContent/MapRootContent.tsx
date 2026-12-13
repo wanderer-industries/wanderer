@@ -19,6 +19,7 @@ import { OldSettingsDialog } from '@/hooks/Mapper/components/mapRootContent/comp
 import { TopSearch } from '@/hooks/Mapper/components/mapRootContent/components/TopSearch';
 import { JumpPlanner, JumpPlannerInitialSystem } from '@/hooks/Mapper/components/mapRootContent/components/JumpPlanner';
 import { MapKillsNotifications } from './components/MapKillsNotifications/MapKillsNotifications.tsx';
+import clsx from 'clsx';
 
 interface JumpPlannerDialogState {
   visible: boolean;
@@ -82,43 +83,49 @@ export const MapRootContent = ({}: MapRootContentProps) => {
   useSkipContextMenu();
 
   return (
-    <div className={themeClass}>
+    <div className={clsx(themeClass, 'relative w-full h-full overflow-hidden')}>
       <Layout map={<MapWrapper onShowJumpPlanner={handleShowJumpPlannerForSystem} />}>
-        {!isShowMenu ? (
-          <div className="absolute top-0 left-14 w-[calc(100%-3.5rem)] h-[calc(100%-3.5rem)] pointer-events-none">
-            <div className="absolute top-0 left-0 w-[calc(100%-3.5rem)] h-full pointer-events-none">
-              <Topbar />
-              {mapInterface}
-            </div>
-            <div className="absolute top-0 right-0 w-14 h-[calc(100%+3.5rem)] pointer-events-auto">
-              <RightBar
-                onShowOnTheMap={handleShowOnTheMap}
-                onShowMapSettings={handleShowMapSettings}
-                onShowTrackingDialog={handleShowTrackingDialog}
-                onShowWormholesReference={handleShowWormholesReference}
-                onShowJumpPlanner={handleShowJumpPlanner}
-                additionalContent={<PingsInterface hasLeftOffset />}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="absolute top-0 left-14 w-[calc(100%-3.5rem)] h-[calc(100%-3.5rem)] pointer-events-none">
-            <Topbar>
-              <div className="flex items-center ml-1">
-                <TopSearch />
-                <PingsInterface />
-                <MapContextMenu
+        <div className="absolute top-0 left-14 right-0 bottom-0 flex pointer-events-none">
+          {!isShowMenu ? (
+            <>
+              <div className="flex-1 min-w-0 h-full flex flex-col pointer-events-none">
+                <div className="shrink-0">
+                  <Topbar />
+                </div>
+                <div className="flex-1 min-h-0 relative pointer-events-none">{mapInterface}</div>
+              </div>
+              <div className="w-14 shrink-0 h-full pointer-events-auto">
+                <RightBar
                   onShowOnTheMap={handleShowOnTheMap}
                   onShowMapSettings={handleShowMapSettings}
                   onShowTrackingDialog={handleShowTrackingDialog}
                   onShowWormholesReference={handleShowWormholesReference}
                   onShowJumpPlanner={handleShowJumpPlanner}
+                  additionalContent={<PingsInterface hasLeftOffset />}
                 />
               </div>
-            </Topbar>
-            {mapInterface}
-          </div>
-        )}
+            </>
+          ) : (
+            <div className="flex-1 min-w-0 h-full flex flex-col pointer-events-none">
+              <div className="shrink-0">
+                <Topbar>
+                  <div className="flex items-center ml-1">
+                    <TopSearch />
+                    <PingsInterface />
+                    <MapContextMenu
+                      onShowOnTheMap={handleShowOnTheMap}
+                      onShowMapSettings={handleShowMapSettings}
+                      onShowTrackingDialog={handleShowTrackingDialog}
+                      onShowWormholesReference={handleShowWormholesReference}
+                      onShowJumpPlanner={handleShowJumpPlanner}
+                    />
+                  </div>
+                </Topbar>
+              </div>
+              <div className="flex-1 min-h-0 relative pointer-events-none">{mapInterface}</div>
+            </div>
+          )}
+        </div>
         <OnTheMap show={showOnTheMap} onHide={() => setShowOnTheMap(false)} />
         {showMapSettings && <MapSettings visible={showMapSettings} onHide={() => setShowMapSettings(false)} />}
         {showCharacterActivity && (

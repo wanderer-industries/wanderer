@@ -65,7 +65,7 @@ export const PassageMassDialog = ({ passage, visible, onHide, onSave }: PassageM
       visible={visible}
       draggable
       resizable={false}
-      style={{ width: '420px' }}
+      style={{ width: '26.25rem', maxWidth: '95vw' }}
       onHide={onHide}
     >
       {passage && (
@@ -73,7 +73,7 @@ export const PassageMassDialog = ({ passage, visible, onHide, onSave }: PassageM
           <div className="rounded border border-stone-700/80 bg-stone-900/70 p-3">
             <div className="grid grid-cols-[34px_1fr_auto] gap-3 items-start">
               <div
-                className="w-[34px] h-[34px] rounded-[3px] border border-stone-700 bg-center bg-cover bg-no-repeat"
+                className="w-[2.125rem] h-[2.125rem] rounded-[3px] border border-stone-700 bg-center bg-cover bg-no-repeat"
                 style={{ backgroundImage: `url(https://images.evetech.net/types/${passage.ship.ship_type_id}/icon)` }}
               />
 
@@ -95,7 +95,7 @@ export const PassageMassDialog = ({ passage, visible, onHide, onSave }: PassageM
 
               <div
                 className={clsx(
-                  'w-[34px] h-[34px] rounded-[3px] border border-stone-700 bg-center bg-cover bg-no-repeat',
+                  'w-[2.125rem] h-[2.125rem] rounded-[3px] border border-stone-700 bg-center bg-cover bg-no-repeat',
                   'justify-self-end',
                 )}
                 style={{

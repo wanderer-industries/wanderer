@@ -28,10 +28,10 @@ const PING_PLACEMENT_MAP = {
 };
 
 const PING_PLACEMENT_MAP_OFFSETS = {
-  [PingsPlacement.rightTop]: { default: '!top-[56px]', withLeftMenu: '!top-[56px] !right-[64px]' },
-  [PingsPlacement.rightBottom]: { default: '!bottom-[15px]', withLeftMenu: '!bottom-[15px] !right-[64px]' },
-  [PingsPlacement.leftTop]: { default: '!top-[56px] !left-[64px]', withLeftMenu: '!top-[56px] !left-[64px]' },
-  [PingsPlacement.leftBottom]: { default: '!left-[64px] !bottom-[15px]', withLeftMenu: '!bottom-[15px]' },
+  [PingsPlacement.rightTop]: { default: '!top-[3.5rem]', withLeftMenu: '!top-[3.5rem] !right-[4rem]' },
+  [PingsPlacement.rightBottom]: { default: '!bottom-[0.9375rem]', withLeftMenu: '!bottom-[0.9375rem] !right-[4rem]' },
+  [PingsPlacement.leftTop]: { default: '!top-[3.5rem] !left-[4rem]', withLeftMenu: '!top-[3.5rem] !left-[4rem]' },
+  [PingsPlacement.leftBottom]: { default: '!left-[4rem] !bottom-[0.9375rem]', withLeftMenu: '!bottom-[0.9375rem]' },
 };
 
 const CLOSE_TOOLTIP_PROPS: WdImgButtonTooltip = {
@@ -160,7 +160,7 @@ export const PingsInterface = ({ hasLeftOffset }: PingsInterfaceProps) => {
       placement: PING_PLACEMENT_MAP[rawPlacement],
       offsets: PING_PLACEMENT_MAP_OFFSETS[rawPlacement],
     };
-  }, [interfaceSettings]);
+  }, [interfaceSettings.pingsPlacement]);
 
   const isShowSelectedSystem = ping && selectedSystem != null && selectedSystem !== ping.solar_system_id;
 
@@ -171,7 +171,10 @@ export const PingsInterface = ({ hasLeftOffset }: PingsInterfaceProps) => {
         <Toast
           key={ping.id}
           position={placement as never}
-          className={clsx('!max-w-[initial] w-[500px]', hasLeftOffset ? offsets.withLeftMenu : offsets.default)}
+          className={clsx(
+            '!max-w-[calc(100vw-2rem)] w-[31.25rem]',
+            hasLeftOffset ? offsets.withLeftMenu : offsets.default,
+          )}
           ref={toast}
           content={({ message }) => (
             <section
@@ -191,13 +194,16 @@ export const PingsInterface = ({ hasLeftOffset }: PingsInterfaceProps) => {
                         {isShowSelectedSystem && (
                           <>
                             <SystemView systemId={selectedSystem} />
-                            <span className="pi pi-angle-double-right text-[10px] relative top-[1px] text-stone-400" />
+                            <span className="pi pi-angle-double-right text-[0.625rem] relative top-[1px] text-stone-400" />
                           </>
                         )}
                         <SystemView systemId={ping.solar_system_id} />
                         {isShowSelectedSystem && (
                           <WdImgButton
-                            className={clsx(PrimeIcons.QUESTION_CIRCLE, 'ml-[2px] relative top-[-2px] !text-[10px]')}
+                            className={clsx(
+                              PrimeIcons.QUESTION_CIRCLE,
+                              'ml-[2px] relative top-[-2px] !text-[0.625rem]',
+                            )}
                             tooltip={{
                               position: TooltipPosition.top,
                               content: (
@@ -213,13 +219,13 @@ export const PingsInterface = ({ hasLeftOffset }: PingsInterfaceProps) => {
                     </div>
                     <div className="flex flex-col items-end">
                       <CharacterCardById className="" characterId={ping.character_eve_id} simpleMode />
-                      <TimeAgo timestamp={ping.inserted_at.toString()} className="text-stone-400 text-[11px]" />
+                      <TimeAgo timestamp={ping.inserted_at.toString()} className="text-stone-400 text-[0.6875rem]" />
                     </div>
                   </div>
 
                   {selectedSystem != null && <PingRoute />}
 
-                  <p className="m-0 text-[13px] text-stone-200 min-h-[20px] pr-[16px]">{message.detail}</p>
+                  <p className="m-0 text-[0.8125rem] text-stone-200 min-h-[1.25rem] pr-[16px]">{message.detail}</p>
                 </div>
 
                 <WdImgButton
@@ -264,7 +270,7 @@ export const PingsInterface = ({ hasLeftOffset }: PingsInterfaceProps) => {
             severity="warning"
             aria-label="Notification"
             size="small"
-            className="w-[33px] h-[33px]"
+            className="w-[2.0625rem] h-[2.0625rem]"
             outlined
             onClick={handleClickShow}
             disabled={isShow}
