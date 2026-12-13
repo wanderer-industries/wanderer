@@ -11,7 +11,7 @@ import { DrifterIndicator } from '@/hooks/Mapper/components/map/components/Drift
 import { supportsDrifters } from '@/hooks/Mapper/components/map/helpers';
 import { getSystemStaticInfo } from '@/hooks/Mapper/mapRootProvider/hooks/useLoadSystemStatic';
 
-const MENU_ICON_CLASS = 'mr-1 relative left-[-2px] shrink-0';
+const MENU_ICON_CLASS = 'mr-1 relative left-[-0.125rem] shrink-0';
 
 export const useDriftersMenu = (
   systems: SolarSystemRawType[],
@@ -42,7 +42,7 @@ export const useDriftersMenu = (
     return [
       {
         label: 'Drifters in system',
-        icon: <DrifterIcon className={clsx(MENU_ICON_CLASS, '!w-[15px] !h-[15px]')} />,
+        icon: <DrifterIcon className={clsx(MENU_ICON_CLASS, '!w-[0.9375rem] !h-[0.9375rem]')} />,
         className: clsx({ [GRADIENT_MENU_ACTIVE_CLASSES]: Boolean(currentDrifters) }),
         items: [
           ...(currentDrifters
@@ -56,7 +56,7 @@ export const useDriftersMenu = (
             : []),
           {
             label: '1',
-            icon: <DrifterIcon className={clsx(MENU_ICON_CLASS, '!w-[14px] !h-[14px]')} />,
+            icon: <DrifterIcon className={clsx(MENU_ICON_CLASS, '!w-[0.875rem] !h-[0.875rem]')} />,
             command: () => updateDrifters('single'),
             className: clsx({ [GRADIENT_MENU_ACTIVE_CLASSES]: currentDrifters === 'single' }),
           },
@@ -67,7 +67,8 @@ export const useDriftersMenu = (
                 drifters="multiple"
                 showTooltip={false}
                 className={MENU_ICON_CLASS}
-                iconClassName="!w-[14px] !h-[14px]"
+                iconClassName="!w-[0.875rem] !h-[0.875rem]"
+                badgeClassName="!text-[0.625rem] !ml-[0.0625rem]"
               />
             ),
             command: () => updateDrifters('multiple'),

@@ -11,6 +11,7 @@ interface DrifterIndicatorProps {
   showTooltip?: boolean;
   className?: string;
   iconClassName?: string;
+  badgeClassName?: string;
 }
 
 export const DrifterIndicator = ({
@@ -19,6 +20,7 @@ export const DrifterIndicator = ({
   showTooltip = true,
   className,
   iconClassName,
+  badgeClassName,
 }: DrifterIndicatorProps) => {
   const label = drifters === 'multiple' ? 'Multiple drifters in system' : 'Drifter in system (1)';
 
@@ -39,7 +41,7 @@ export const DrifterIndicator = ({
     return (
       <div className="flex flex-col gap-0.5 whitespace-nowrap">
         <span>{label}</span>
-        <span className="text-stone-400 text-[11px]">Set: {formattedDate}</span>
+        <span className="text-stone-400 text-[0.6875rem]">Set: {formattedDate}</span>
       </div>
     );
   }, [formattedDate, label]);
@@ -51,7 +53,7 @@ export const DrifterIndicator = ({
     >
       <DrifterIcon className={clsx(classes.DrifterIcon, iconClassName)} />
       {drifters === 'multiple' && (
-        <span className={classes.MultipleBadge} aria-hidden="true">
+        <span className={clsx(classes.MultipleBadge, badgeClassName)} aria-hidden="true">
           +
         </span>
       )}
