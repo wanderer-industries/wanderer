@@ -54,10 +54,10 @@ export const useTagMenu = (
         {
           label: 'Digit',
           icon: PrimeIcons.TAGS,
-          className: '!h-[128px] suppress-menu-behaviour',
+          className: '!h-[8rem] suppress-menu-behaviour',
           template: () => {
             return (
-              <LayoutEventBlocker className="flex flex-col gap-1 w-[200px] h-full px-2">
+              <LayoutEventBlocker className="flex flex-col gap-1 w-[12.5rem] h-full px-2">
                 <div className="grid grid-cols-[auto_auto_auto_auto_auto_auto] gap-1">
                   {AVAILABLE_TAGS.map(x => (
                     <WdButton

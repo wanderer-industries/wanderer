@@ -308,6 +308,7 @@ export enum OutCommand {
   exportMapData = 'export_map_data',
   importMapData = 'import_map_data',
   updateUserSettings = 'update_user_settings',
+  updateUserUiScale = 'update_user_ui_scale',
   saveDefaultSettings = 'save_default_settings',
   getDefaultSettings = 'get_default_settings',
   unlinkSignature = 'unlink_signature',

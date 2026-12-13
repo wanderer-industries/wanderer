@@ -1,13 +1,13 @@
 .RoutesListRoot {
   display: flex;
-  gap: 2px;
+  gap: 0.125rem;
   align-items: center;
   flex-wrap: wrap;
 }
 
 .RouteSystem {
-  width: 8px;
-  height: 8px;
+  width: 0.5rem;
+  height: 0.5rem;
 
   cursor: pointer;
   transition: opacity 200ms;

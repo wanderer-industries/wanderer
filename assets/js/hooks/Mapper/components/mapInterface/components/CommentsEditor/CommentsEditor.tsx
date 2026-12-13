@@ -67,7 +67,7 @@ export const CommentsEditor = ({}: CommentsEditorProps) => {
               ),
             }}
             textSize={WdImageSize.large}
-            className={clsx(PrimeIcons.SEND, 'text-[14px]')}
+            className={clsx(PrimeIcons.SEND, 'text-[0.875rem]')}
             onClick={handleClick}
           />
         </div>

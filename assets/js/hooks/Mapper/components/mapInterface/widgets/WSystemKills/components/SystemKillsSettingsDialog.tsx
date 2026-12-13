@@ -100,7 +100,13 @@ export const KillsSettingsDialog: React.FC<KillsSettingsDialogProps> = ({ visibl
   }, [visible, localData.timeRange, handleTimeRangeChange]);
 
   return (
-    <Dialog header="Kills Settings" visible={visible} style={{ width: '440px' }} draggable={false} onHide={handleHide}>
+    <Dialog
+      header="Kills Settings"
+      visible={visible}
+      style={{ width: '27.5rem', maxWidth: '95vw' }}
+      draggable={false}
+      onHide={handleHide}
+    >
       <div className="flex flex-col gap-3 p-2.5">
         <div className="flex items-center gap-2">
           <input

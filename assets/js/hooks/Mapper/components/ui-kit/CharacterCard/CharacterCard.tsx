@@ -153,7 +153,7 @@ export const CharacterCard = ({
           )}
 
           {isDocked(char.location) && <span className={classes.Docked} />}
-          <div className="flex flex-grow-[2] overflow-hidden text-left w-[50px]">
+          <div className="flex flex-grow-[2] overflow-hidden text-left w-[3.125rem]">
             <div className="flex min-w-0">
               <span
                 className={clsx(
@@ -180,7 +180,7 @@ export const CharacterCard = ({
                 </div>
               )}
               {showShipName && (
-                <div className="flex flex-grow-[1] justify-end w-[50px]">
+                <div className="flex flex-grow-[1] justify-end w-[3.125rem]">
                   <div className="min-w-0">
                     <div
                       className="text-gray-300 overflow-hidden text-ellipsis whitespace-nowrap flex-shrink-0"
@@ -253,7 +253,7 @@ export const CharacterCard = ({
             <WdTooltipWrapper position={TooltipPosition.top} content="No alliance">
               <span
                 className={clsx(
-                  'min-w-[33px] min-h-[33px] w-[33px] h-[33px]',
+                  'min-w-[2.0625rem] min-h-[2.0625rem] w-[2.0625rem] h-[2.0625rem]',
                   'flex transition-[border-color,opacity] duration-250 rounded-none',
                   'wd-bg-default',
                 )}
@@ -262,7 +262,7 @@ export const CharacterCard = ({
           )}
         </div>
 
-        <div className="flex flex-col flex-grow overflow-hidden  w-[50px]">
+        <div className="flex flex-col flex-grow overflow-hidden  w-[3.125rem]">
           <div className="flex min-w-0">
             <span
               className={clsx(
@@ -274,18 +274,18 @@ export const CharacterCard = ({
             </span>
             {showTicker && <span className="flex-shrink-0 text-gray-400 ml-1">[{tickerText}]</span>}
 
-            <div className={clsx('flex gap-1 items-center h-full ml-[6px]')}>
+            <div className={clsx('flex gap-1 items-center h-full ml-[0.375rem]')}>
               <WdImgButton
                 width={16}
                 height={16}
                 tooltip={{ position: TooltipPosition.top, content: 'Open zkillboard' }}
                 source={ZKB_ICON}
                 onClick={handleOpenZKB}
-                className="min-w-[16px]"
+                className="min-w-[1rem]"
               />
               <WdImgButton
                 tooltip={{ position: TooltipPosition.top, content: 'Open Eve Who' }}
-                className={clsx('pi pi-user', '!text-[12px] relative top-[-1px]')}
+                className={clsx('pi pi-user', '!text-[0.75rem] relative top-[-0.0625rem]')}
                 onClick={handleOpenEveWho}
               />
             </div>
@@ -310,13 +310,13 @@ export const CharacterCard = ({
           <>
             <div className="flex flex-col flex-shrink-0 items-end self-start">
               <div
-                className="text-gray-300 overflow-hidden text-ellipsis whitespace-nowrap max-w-[200px]"
+                className="text-gray-300 overflow-hidden text-ellipsis whitespace-nowrap max-w-[12.5rem]"
                 title={shipType}
               >
                 {shipType}
               </div>
               <div
-                className="flex justify-end text-stone-500 overflow-hidden text-ellipsis whitespace-nowrap max-w-[200px]"
+                className="flex justify-end text-stone-500 overflow-hidden text-ellipsis whitespace-nowrap max-w-[12.5rem]"
                 title={shipNameText}
               >
                 {shipNameText}

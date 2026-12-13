@@ -33,7 +33,7 @@ export const PingRoute = () => {
   }, [route, routes?.systems_static_data]);
 
   if (loadingPublicRoutes) {
-    return <span className="m-0 text-[12px]">Loading...</span>;
+    return <span className="m-0 text-[0.75rem]">Loading...</span>;
   }
 
   if (!preparedRoute || preparedRoute.origin === preparedRoute.destination) {
@@ -41,8 +41,8 @@ export const PingRoute = () => {
   }
 
   return (
-    <div className="m-0 flex gap-2 items-center text-[12px]">
-      {preparedRoute.has_connection && <div className="text-[12px]">{preparedRoute.systems?.length ?? 2}</div>}
+    <div className="m-0 flex gap-2 items-center text-[0.75rem]">
+      {preparedRoute.has_connection && <div className="text-[0.75rem]">{preparedRoute.systems?.length ?? 2}</div>}
       <RoutesList data={preparedRoute} />
     </div>
   );

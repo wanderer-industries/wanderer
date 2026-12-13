@@ -4,7 +4,7 @@ import { MapHandlers, OutCommand, OutCommandHandler } from '@/hooks/Mapper/types
 import { ctxManager } from '@/hooks/Mapper/utils/contextManager.ts';
 import type { PanelPosition } from '@reactflow/core';
 import clsx from 'clsx';
-import { ForwardedRef, forwardRef, MouseEvent, useCallback, useEffect, useMemo, useRef } from 'react';
+import { CSSProperties, ForwardedRef, forwardRef, MouseEvent, useCallback, useEffect, useMemo, useRef } from 'react';
 import ReactFlow, {
   Background,
   Edge,
@@ -79,6 +79,7 @@ interface MapCompProps {
   onSelectionContextMenu?: NodeSelectionMouseHandler;
   onChangeViewport?: (viewport: MapViewport) => void;
   minimapClasses?: string;
+  minimapStyle?: CSSProperties;
   isShowMinimap?: boolean;
   onSystemContextMenu: (event: MouseEvent<Element>, systemId: string) => void;
   showKSpaceBG?: boolean;
@@ -96,6 +97,7 @@ const MapComp = ({
   refn,
   onCommand,
   minimapClasses,
+  minimapStyle,
   onSelectionChange,
   onSystemContextMenu,
   onConnectionInfoClick,
@@ -291,7 +293,14 @@ const MapComp = ({
           selectionMode={SelectionMode.Partial}
         >
           {isShowMinimap && (
-            <MiniMap pannable zoomable ariaLabel="Mini map" className={minimapClasses} position={minimapPlacement} />
+            <MiniMap
+              pannable
+              zoomable
+              ariaLabel="Mini map"
+              className={minimapClasses}
+              style={minimapStyle}
+              position={minimapPlacement}
+            />
           )}
           {isShowBackgroundPattern && <Background variant={variant} gap={gap} size={size} color={color} />}
         </ReactFlow>

@@ -65,7 +65,7 @@ export const CharacterActivity = ({ visible, onHide }: CharacterActivityProps) =
         </div>
       }
       visible={visible}
-      className="w-[550px] max-h-[90vh]"
+      className="w-[34.375rem] max-w-[95vw] max-h-[90vh]"
       onHide={onHide}
       dismissableMask
       contentClassName="p-0 h-full flex flex-col"

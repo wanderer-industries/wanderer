@@ -48,7 +48,7 @@ export const SystemSignatureSettingsDialog = ({
     if (setting.options) {
       return (
         <div key={setting.key} className="flex items-center justify-between gap-2 mb-2">
-          <label className="text-[#b8b8b8] text-[13px] select-none">{setting.name}</label>
+          <label className="text-[#b8b8b8] text-[0.8125rem] select-none">{setting.name}</label>
           <Dropdown
             value={val}
             options={setting.options}
@@ -70,7 +70,12 @@ export const SystemSignatureSettingsDialog = ({
   };
 
   return (
-    <Dialog header="System Signatures Settings" visible={true} onHide={onCancel} className="w-full max-w-lg h-[500px]">
+    <Dialog
+      header="System Signatures Settings"
+      visible={true}
+      onHide={onCancel}
+      className="w-full max-w-[32rem] h-[31.25rem] max-h-[90vh]"
+    >
       <div className="flex flex-col gap-3 justify-between h-full">
         <div className="flex flex-col gap-2">
           <TabView

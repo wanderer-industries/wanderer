@@ -59,7 +59,7 @@ export const RoutesSettingsDialog = ({ visible, setVisible }: RoutesSettingsDial
       header="Routes settings"
       visible={visible}
       draggable={false}
-      style={{ width: '350px' }}
+      style={{ width: '21.875rem', maxWidth: '95vw' }}
       onHide={() => {
         if (!visible) {
           return;

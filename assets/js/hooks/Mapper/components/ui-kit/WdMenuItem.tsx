@@ -14,7 +14,7 @@ export const WdMenuItem = ({ children, icon, disabled, className }: WdMenuItemPr
         className,
       )}
     >
-      {icon && <div className={clsx('min-w-[20px]', icon)}></div>}
+      {icon && <div className={clsx('min-w-[1.25rem]', icon)}></div>}
       <div className="w-full">{children}</div>
     </a>
   );

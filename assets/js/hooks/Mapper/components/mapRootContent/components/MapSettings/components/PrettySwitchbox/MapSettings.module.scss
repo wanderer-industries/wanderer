@@ -5,14 +5,14 @@
 
   & > span:nth-child(1) {
     color: var(--gray-200);
-    font-size: var(--rf-settings-label-font-size, 13px);
+    font-size: var(--rf-settings-label-font-size, 0.8125rem);
     user-select: none;
   }
 
   & > :nth-child(2){
     border-bottom: 2px dotted #3f3f3f;
     height: 1px;
-    margin: 0 12px;
+    margin: 0 0.75rem;
   }
 }
 

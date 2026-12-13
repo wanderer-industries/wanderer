@@ -181,7 +181,7 @@ export const KillRowDetail = ({ killDetails, systemName, onlyOneSystem, classNam
           <span className="text-stone-400"> / {victimAffiliationTicker}</span>
         </div>
         <div className="truncate text-stone-300 flex items-center gap-1">
-          <span className="text-stone-400 overflow-hidden text-ellipsis whitespace-nowrap max-w-[140px]">
+          <span className="text-stone-400 overflow-hidden text-ellipsis whitespace-nowrap max-w-[8.75rem]">
             {safeVictimShipName}
           </span>
           {killValueFormatted && (

@@ -130,7 +130,7 @@ export const OldSettingsDialog = () => {
         closable={false}
         visible
         onHide={() => null}
-        className="w-[640px] h-[400px] text-text-color min-h-0"
+        className="w-[40rem] max-w-[95vw] h-[25rem] max-h-[90vh] text-text-color min-h-0"
         footer={
           <div className="flex items-center justify-end">
             <WdButton
@@ -143,7 +143,7 @@ export const OldSettingsDialog = () => {
           </div>
         }
       >
-        <div className="w-full h-full flex flex-col gap-1 items-center justify-center text-stone-400 text-[15px]">
+        <div className="w-full h-full flex flex-col gap-1 items-center justify-center text-stone-400 text-[0.9375rem]">
           <span>
             We detected <span className="text-orange-400">deprecated</span> settings saved in your browser.
           </span>
@@ -157,7 +157,7 @@ export const OldSettingsDialog = () => {
             Then you need to go into <span className="text-orange-400">Map Settings</span> and click{' '}
             <span className="text-orange-400">Import from clipboard</span>
           </span>
-          <div className="h-[30px]"></div>
+          <div className="h-[1.875rem]"></div>
 
           <div className="flex items-center gap-3">
             <WdButton
@@ -177,7 +177,7 @@ export const OldSettingsDialog = () => {
             />
           </div>
 
-          <span className="text-stone-600 text-[12px]">*You will see this dialog until click Export.</span>
+          <span className="text-stone-600 text-[0.75rem]">*You will see this dialog until click Export.</span>
         </div>
       </Dialog>
 

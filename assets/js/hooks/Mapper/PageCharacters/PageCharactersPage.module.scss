@@ -1,7 +1,7 @@
 .eveLoginButton {
   position: relative;
-  width: 224px;
-  height: 44px;
+  width: 14rem;
+  height: 2.75rem;
   overflow: hidden;
   padding: 1px;
   border-radius: 0.25rem;
@@ -25,8 +25,8 @@
   position: relative;
   z-index: 20;
   display: flex;
-  width: 220px;
-  height: 40px;
+  width: 13.75rem;
+  height: 2.5rem;
   align-items: center;
   justify-content: center;
   border-radius: 0.25rem;
@@ -70,14 +70,14 @@
 .headerContent {
   display: flex;
   width: 100%;
-  max-width: 1500px;
+  max-width: 93.75rem;
   flex-direction: column;
   gap: 1rem;
   margin: 0 auto;
   padding: 0 1.5rem;
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 80rem) {
   .headerContent {
     flex-direction: row;
     align-items: center;
@@ -90,7 +90,7 @@
   @apply border-sky-700/60 bg-sky-950 text-sky-300;
   border-width: 1px;
   border-style: solid;
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -209,7 +209,7 @@
 
 .main {
   width: 100%;
-  max-width: 1500px;
+  max-width: 93.75rem;
   margin: 0 auto;
   padding: 1.25rem 1.5rem;
 }
@@ -247,7 +247,7 @@
   border-style: solid;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .promoBanner {
     flex-direction: row;
     align-items: center;

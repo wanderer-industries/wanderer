@@ -80,8 +80,8 @@
         <:failed :let={reason}>{reason}</:failed>
 
         <div class="overflow-x-auto rounded border border-dashed border-orange-300/45 bg-neutral-950 shadow-sm shadow-black/30">
-          <table class="w-full min-w-[1100px] text-left text-sm [&_td]:align-middle">
-            <thead class="border-b border-dashed border-orange-300/35 bg-orange-300/[0.04] text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+          <table class="w-full min-w-[68.75rem] text-left text-sm [&_td]:align-middle">
+            <thead class="border-b border-dashed border-orange-300/35 bg-orange-300/[0.04] text-[0.625rem] uppercase tracking-[0.16em] text-neutral-500">
               <tr>
                 <th class="px-3 py-2 font-medium text-neutral-300">Map</th>
 
@@ -114,7 +114,7 @@
               >
                 <td class="max-w-72 px-3 py-2">
                   <div class="flex min-w-0 items-center gap-2">
-                    <span class="shrink-0 text-[10px] font-medium tracking-[0.16em] text-orange-200">
+                    <span class="shrink-0 text-[0.625rem] font-medium tracking-[0.16em] text-orange-200">
                       {index |> Integer.to_string() |> String.pad_leading(2, "0")}
                     </span>
                     <span class="h-5 w-px shrink-0 bg-neutral-700" aria-hidden="true" />
@@ -141,7 +141,7 @@
                   <WandererAppWeb.Maps.MapCardVariants.active_count map={map} />
                 </td>
 
-                <td class="w-48 border-l border-dashed border-orange-300/15 px-3 py-2 text-[10px] tracking-[0.14em] text-neutral-400">
+                <td class="w-48 border-l border-dashed border-orange-300/15 px-3 py-2 text-[0.625rem] tracking-[0.14em] text-neutral-400">
                   <WandererAppWeb.Maps.MapCardVariants.scope_path map={map} compact />
                 </td>
 
@@ -178,7 +178,7 @@
     <div :if={@map_view_mode == :compact}>
       <.async_result :let={maps} :if={assigns[:maps]} assign={@maps}>
         <:loading>
-          <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,380px),430px))] gap-x-5 gap-y-7">
+          <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,23.75rem),26.875rem))] gap-x-5 gap-y-7">
             <div
               :for={index <- 1..6}
               id={"map-card-variant-skeleton-#{index}"}
@@ -191,7 +191,7 @@
 
         <div
           :if={maps != []}
-          class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,380px),430px))] items-start gap-x-5 gap-y-7"
+          class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,23.75rem),26.875rem))] items-start gap-x-5 gap-y-7"
         >
           <WandererAppWeb.Maps.MapCardVariants.card
             :for={{map, index} <- Enum.with_index(maps, 1)}
@@ -208,7 +208,7 @@
 <.modal
   :if={@is_connected? && @live_action == :create}
   title="Create Map"
-  class="!flex !h-[min(694px,calc(100vh-2rem))] !w-[760px] !flex-col [&>.p-dialog-content]:!flex [&>.p-dialog-content]:!min-h-0 [&>.p-dialog-content]:!flex-1 [&>.p-dialog-content]:!flex-col [&>.p-dialog-content]:!px-7 [&>.p-dialog-content]:!py-5 [&>.p-dialog-header]:!shrink-0 [&>.p-dialog-header]:!px-7 [&>.p-dialog-header]:!py-2 [&>.p-dialog-header>.p-dialog-header-close]:relative [&>.p-dialog-header>.p-dialog-header-close]:-right-5"
+  class="!flex !h-[min(43.375rem,calc(100vh-2rem))] !w-[min(47.5rem,calc(100vw-2rem))] !flex-col [&>.p-dialog-content]:!flex [&>.p-dialog-content]:!min-h-0 [&>.p-dialog-content]:!flex-1 [&>.p-dialog-content]:!flex-col [&>.p-dialog-content]:!px-7 [&>.p-dialog-content]:!py-5 [&>.p-dialog-header]:!shrink-0 [&>.p-dialog-header]:!px-7 [&>.p-dialog-header]:!py-2 [&>.p-dialog-header>.p-dialog-header-close]:relative [&>.p-dialog-header>.p-dialog-header-close]:-right-5"
   id="add_map_modal"
   show
   on_cancel={JS.patch(~p"/maps")}
@@ -331,12 +331,10 @@
                 >
                   <svg
                     :if={is_checked}
-                    width="14"
-                    height="14"
                     viewBox="0 0 14 14"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
-                    class="p-icon p-checkbox-icon"
+                    class="p-icon p-checkbox-icon w-[0.875rem] h-[0.875rem]"
                     aria-hidden="true"
                     data-pc-section="icon"
                   >
@@ -350,7 +348,7 @@
               </div>
             </div>
 
-            <span class="order-1 select-none text-[13px] text-neutral-300">
+            <span class="order-1 select-none text-[0.8125rem] text-neutral-300">
               {scope_option.label}
             </span>
             <div class="order-2 mx-3 h-px border-b-2 border-dotted border-neutral-700" />
@@ -443,7 +441,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-selected={@active_settings_tab == "common"}
                   data-pc-section="headeraction"
@@ -472,7 +470,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-controls="pr_id_330_content"
                   aria-selected={@active_settings_tab == "general"}
@@ -504,7 +502,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-selected={@active_settings_tab == "access_lists"}
                   data-pc-section="headeraction"
@@ -534,7 +532,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-controls="pr_id_332_content"
                   aria-selected="false"
@@ -568,7 +566,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-controls="pr_id_334_content"
                   aria-selected="false"
@@ -599,7 +597,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-controls="pr_id_331_content"
                   aria-selected="false"
@@ -631,7 +629,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-controls="pr_id_335_content"
                   aria-selected="false"
@@ -663,7 +661,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-controls="pr_id_335_content"
                   aria-selected="false"
@@ -696,7 +694,7 @@
                 <button
                   type="button"
                   role="tab"
-                  class="p-tabview-nav-link flex w-full p-[10px]"
+                  class="p-tabview-nav-link flex w-full p-[0.625rem]"
                   tabindex="0"
                   aria-selected={@active_settings_tab == "notifications"}
                   data-pc-section="headeraction"
@@ -831,7 +829,7 @@
             <.button
               type="button"
               severity="error"
-              class="py-[4px]"
+              class="py-[0.25rem]"
               phx-click="reset_common_settings"
             >
               Reset
@@ -841,7 +839,7 @@
               type="submit"
               form="map-settings-common-form"
               outlined={false}
-              class="py-[4px]"
+              class="py-[0.25rem]"
             >
               Save
             </.button>
@@ -854,13 +852,13 @@
             <.button
               type="button"
               severity="error"
-              class="py-[4px]"
+              class="py-[0.25rem]"
               phx-click="reset_access_lists"
             >
               Reset
             </.button>
 
-            <.button type="button" outlined={false} class="py-[4px]" phx-click="save_access_lists">
+            <.button type="button" outlined={false} class="py-[0.25rem]" phx-click="save_access_lists">
               Save
             </.button>
           </div>
@@ -873,7 +871,7 @@
               type="submit"
               form="discord-notification-form"
               outlined={false}
-              class="py-[4px]"
+              class="py-[0.25rem]"
             >
               Save
             </.button>

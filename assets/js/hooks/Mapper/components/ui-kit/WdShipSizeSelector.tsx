@@ -60,13 +60,13 @@ export const WdShipSizeSelector = ({
               tooltipOptions={BUILT_IN_TOOLTIP_OPTIONS}
               size="small"
               className={clsx(
-                `py-[1px] justify-center min-w-auto w-auto border-0 text-[11px] font-bold leading-[20px]`,
+                `py-[1px] justify-center min-w-auto w-auto border-0 text-[0.6875rem] font-bold leading-[1.25rem]`,
                 { [style.inactiveClassName]: shipSize !== size },
                 style.className,
               )}
               onClick={() => onChangeShipSize(size)}
             >
-              <span className="text-[11px] font-bold">{SHIP_SIZES_NAMES_SHORT[size]}</span>
+              <span className="text-[0.6875rem] font-bold">{SHIP_SIZES_NAMES_SHORT[size]}</span>
             </WdButton>
           );
         })}

@@ -129,7 +129,7 @@ export const PageCharactersPage = (_props: PageCharactersPageProps) => {
           <img
             src="https://web.ccpgamescdn.com/eveonlineassets/developers/eve-sso-login-black-large.png"
             alt="Log in with EVE Online"
-            className="h-[40px] w-[220px]"
+            className="h-[2.5rem] w-[13.75rem]"
           />
         </span>
       </button>
@@ -181,7 +181,7 @@ export const PageCharactersPage = (_props: PageCharactersPageProps) => {
                 <span className={styles.balanceSwitch} />
               </label>
             )}
-            <span className="relative min-w-[240px] flex-1 xl:flex-none">
+            <span className="relative min-w-[15rem] flex-1 xl:flex-none">
               <i className={clsx('pi pi-search', styles.searchIcon)} aria-hidden="true" />
               <WdInputText
                 value={query}
@@ -303,7 +303,7 @@ export const PageCharactersPage = (_props: PageCharactersPageProps) => {
           <div>
             <div className="mb-2 flex items-end justify-between gap-4">
               <h3 className="text-xs font-medium uppercase tracking-wider text-stone-300">Requested ESI scopes</h3>
-              <span className="text-[10px] text-stone-600">Required scopes cannot be changed</span>
+              <span className="text-[0.625rem] text-stone-600">Required scopes cannot be changed</span>
             </div>
 
             <div className="divide-y divide-white/5 border border-white/10 bg-black/20">
@@ -318,7 +318,7 @@ export const PageCharactersPage = (_props: PageCharactersPageProps) => {
                   />
                   <span className="min-w-0">
                     <span className="block text-xs text-stone-300">{scope.label}</span>
-                    <code className="mt-0.5 block text-[10px] text-stone-600">{scope.value}</code>
+                    <code className="mt-0.5 block text-[0.625rem] text-stone-600">{scope.value}</code>
                   </span>
                 </label>
               ))}
@@ -333,8 +333,10 @@ export const PageCharactersPage = (_props: PageCharactersPageProps) => {
                   />
                   <span className="min-w-0">
                     <span className="block text-xs text-stone-200">{WALLET_AUTHORIZATION_SCOPE.label}</span>
-                    <code className="mt-0.5 block text-[10px] text-stone-500">{WALLET_AUTHORIZATION_SCOPE.value}</code>
-                    <span className="mt-1 block text-[11px] text-stone-500">
+                    <code className="mt-0.5 block text-[0.625rem] text-stone-500">
+                      {WALLET_AUTHORIZATION_SCOPE.value}
+                    </code>
+                    <span className="mt-1 block text-[0.6875rem] text-stone-500">
                       Optional. Allows Wanderer to display this character&apos;s wallet balance.
                     </span>
                   </span>

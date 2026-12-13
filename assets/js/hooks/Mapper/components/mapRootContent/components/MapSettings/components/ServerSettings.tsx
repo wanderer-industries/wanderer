@@ -76,9 +76,9 @@ export const ServerSettings = () => {
           />
         </div>
         {!hasSettings && (
-          <span className="text-red-500/70 text-[12px]">*Default settings was not set by map administrator.</span>
+          <span className="text-red-500/70 text-[0.75rem]">*Default settings was not set by map administrator.</span>
         )}
-        <span className="text-stone-500 text-[12px]">*Will apply admin settings which set as Default for map.</span>
+        <span className="text-stone-500 text-[0.75rem]">*Will apply admin settings which set as Default for map.</span>
       </div>
 
       <Toast ref={toast} />

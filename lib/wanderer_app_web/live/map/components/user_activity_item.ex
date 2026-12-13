@@ -40,16 +40,16 @@ defmodule WandererAppWeb.UserActivityItem do
   defp activity_entry(%{} = assigns) do
     ~H"""
     <div class="flex items-center w-full space-x-2 p-1 hover:bg-gray-900">
-      <div class="flex items-center text-xs w-[270px]">
+      <div class="flex items-center text-xs w-[16.875rem]">
         <p class="flex items-center space-x-1">
-          <span class="w-[150px] line-clamp-1 block text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
+          <span class="w-[9.375rem] line-clamp-1 block text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
             <.local_time id={@activity.id} at={@activity.inserted_at} />
           </span>
         </p>
       </div>
 
       <.character_item :if={not is_nil(@activity.character)} character={@activity.character} />
-      <p :if={is_nil(@activity.character)} class="text-sm text-[var(--color-gray-4)] w-[150px]">
+      <p :if={is_nil(@activity.character)} class="text-sm text-[var(--color-gray-4)] w-[9.375rem]">
         System user / Administrator
       </p>
 
@@ -76,7 +76,7 @@ defmodule WandererAppWeb.UserActivityItem do
 
   def character_item(assigns) do
     ~H"""
-    <div class="flex items-center gap-3 text-sm w-[150px]">
+    <div class="flex items-center gap-3 text-sm w-[9.375rem]">
       <div class="avatar">
         <div class="rounded-md w-8 h-8">
           <img src={member_icon_url(@character.eve_id)} alt={@character.name} />

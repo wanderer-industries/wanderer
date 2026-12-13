@@ -11,7 +11,7 @@ type RespawnTagProps = { value: string };
 export const RespawnTag = ({ value }: RespawnTagProps) => (
   <span
     className={clsx(
-      'px-[6px] py-[0px] rounded text-stone-300 text-[12px] font-[500] border border-stone-700',
+      'px-[6px] py-[0px] rounded text-stone-300 text-[0.75rem] font-[500] border border-stone-700',
       WORMHOLE_SPAWN_CLASSES_BG[value as Respawn],
     )}
   >

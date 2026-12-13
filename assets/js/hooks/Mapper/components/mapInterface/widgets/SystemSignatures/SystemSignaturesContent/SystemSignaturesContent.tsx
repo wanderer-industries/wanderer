@@ -335,13 +335,13 @@ export const SystemSignaturesContent = ({
               header=""
               body={renderColIcon}
               bodyClassName="p-0 px-1"
-              style={{ maxWidth: 26, minWidth: 26, width: 26 }}
+              style={{ maxWidth: '1.625rem', minWidth: '1.625rem', width: '1.625rem' }}
             />
             <Column
               field="eve_id"
               header="Id"
               bodyClassName="text-ellipsis overflow-hidden whitespace-nowrap"
-              style={{ maxWidth: 72, minWidth: 72, width: 72 }}
+              style={{ maxWidth: '4.5rem', minWidth: '4.5rem', width: '4.5rem' }}
               sortable
             />
             {showGroupColumn && (
@@ -349,7 +349,7 @@ export const SystemSignaturesContent = ({
                 field="group"
                 header="Group"
                 bodyClassName="text-ellipsis overflow-hidden whitespace-nowrap"
-                style={{ maxWidth: 110, minWidth: 110, width: 110 }}
+                style={{ maxWidth: '6.875rem', minWidth: '6.875rem', width: '6.875rem' }}
                 body={sig => sig.group ?? ''}
                 hidden={isCompact}
                 sortable
@@ -383,7 +383,7 @@ export const SystemSignaturesContent = ({
                 header="Added"
                 dataType="date"
                 body={renderAddedTimeLeft}
-                style={{ minWidth: 70, maxWidth: 80 }}
+                style={{ minWidth: '4.375rem', maxWidth: '5rem' }}
                 bodyClassName="ssc-header text-ellipsis overflow-hidden whitespace-nowrap"
                 sortable
               />
@@ -394,7 +394,7 @@ export const SystemSignaturesContent = ({
                 header="Updated"
                 dataType="date"
                 body={renderUpdatedTimeLeft}
-                style={{ minWidth: 70, maxWidth: 80 }}
+                style={{ minWidth: '4.375rem', maxWidth: '5rem' }}
                 bodyClassName="text-ellipsis overflow-hidden whitespace-nowrap"
                 sortable
               />
@@ -404,7 +404,7 @@ export const SystemSignaturesContent = ({
               <Column
                 field="character_name"
                 header="Character"
-                bodyClassName="w-[70px] text-ellipsis overflow-hidden whitespace-nowrap"
+                bodyClassName="w-[4.375rem] text-ellipsis overflow-hidden whitespace-nowrap"
                 sortable
               ></Column>
             )}
@@ -415,11 +415,11 @@ export const SystemSignaturesContent = ({
                 body={() => (
                   <div className="flex justify-end items-center gap-2 mr-[4px]">
                     <WdTooltipWrapper content="Double-click a row to edit signature">
-                      <span className={PrimeIcons.PENCIL + ' text-[10px]'} />
+                      <span className={PrimeIcons.PENCIL + ' text-[0.625rem]'} />
                     </WdTooltipWrapper>
                   </div>
                 )}
-                style={{ maxWidth: 26, minWidth: 26, width: 26 }}
+                style={{ maxWidth: '1.625rem', minWidth: '1.625rem', width: '1.625rem' }}
                 bodyClassName="p-0 pl-1 pr-2"
               />
             )}

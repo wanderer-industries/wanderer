@@ -1,8 +1,8 @@
 .Docked {
   content: " ";
   display: inline-block;
-  width: 11px;
-  height: 11px;
+  width: 0.6875rem;
+  height: 0.6875rem;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -12,7 +12,7 @@
   border-radius: 1px;
 
   background-image: url(/images/citadelLarge.png);
-  left: 2px;
-  top: 22px;
+  left: 0.125rem;
+  top: 1.375rem;
   transform: rotateZ(0deg);
 }

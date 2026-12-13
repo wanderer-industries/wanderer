@@ -30,7 +30,7 @@ export const ContextMenuSystem: React.FC<ContextMenuSystemProps> = ({ contextMen
 
   return (
     <>
-      <ContextMenu className="min-w-[200px]" model={items} ref={contextMenuRef} breakpoint="767px" />
+      <ContextMenu className="min-w-[12.5rem]" model={items} ref={contextMenuRef} breakpoint="767px" />
     </>
   );
 };

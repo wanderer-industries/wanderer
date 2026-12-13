@@ -3,7 +3,8 @@
 }
 
 .SidebarOnTheMap {
-  width: 500px;
+  width: 31.25rem;
+  max-width: 95vw;
   padding: 0 !important;
 
   :global {
@@ -22,5 +23,5 @@
 }
 
 .InfoTextSize {
-  font-size: var(--rf-info-text-font-size, 12px) !important;
+  font-size: var(--rf-info-text-font-size, 0.75rem) !important;
 }

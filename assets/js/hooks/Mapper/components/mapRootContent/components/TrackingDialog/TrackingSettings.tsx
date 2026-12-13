@@ -6,7 +6,7 @@ import { useTracking } from '@/hooks/Mapper/components/mapRootContent/components
 
 const renderValCharacterTemplate = (row: TrackingCharacter | undefined) => {
   if (!row) {
-    return <div className="h-[26px] flex items-center">Character is not selected</div>;
+    return <div className="h-[1.625rem] flex items-center">Character is not selected</div>;
   }
 
   return (
@@ -18,7 +18,7 @@ const renderValCharacterTemplate = (row: TrackingCharacter | undefined) => {
 
 const renderCharacterTemplate = (row: TrackingCharacter | undefined) => {
   if (!row) {
-    return <div className="h-[33px] flex items-center">Character is not selected</div>;
+    return <div className="h-[2.0625rem] flex items-center">Character is not selected</div>;
   }
 
   return (
@@ -53,25 +53,25 @@ export const TrackingSettings = () => {
   return (
     <div className="w-full h-full flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2 mx-2">
-        <label className="text-stone-400 text-[13px] select-none">Main character</label>
+        <label className="text-stone-400 text-[0.8125rem] select-none">Main character</label>
         <Dropdown
           options={trackingCharacters}
           value={mainChar}
           onChange={e => handleSelectMain(e.value)}
-          className="w-[230px]"
+          className="w-[14.375rem]"
           itemTemplate={renderCharacterTemplate}
           valueTemplate={renderValCharacterTemplate}
         />
       </div>
 
       <div className="flex items-center justify-between gap-2 mx-2">
-        <label className="text-stone-400 text-[13px] select-none">Following character</label>
+        <label className="text-stone-400 text-[0.8125rem] select-none">Following character</label>
         <Dropdown
           disabled={availableForFollowingCharacters.length === 0}
           options={availableForFollowingCharacters}
           value={followingChar}
           onChange={e => handleSelectFollowing(e.value)}
-          className="w-[230px]"
+          className="w-[14.375rem]"
           itemTemplate={renderCharacterTemplate}
           valueTemplate={renderValCharacterTemplate}
           showClear

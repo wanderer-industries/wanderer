@@ -103,9 +103,9 @@ export const AdminSettings = () => {
           />
         </div>
 
-        {!isDirty && <span className="text-red-500/70 text-[12px]">*Local and remote are identical.</span>}
+        {!isDirty && <span className="text-red-500/70 text-[0.75rem]">*Local and remote are identical.</span>}
 
-        <span className="text-stone-500 text-[12px]">
+        <span className="text-stone-500 text-[0.75rem]">
           *Will save your current settings as the default for all new users of this map. This action will overwrite any
           existing default settings.
         </span>

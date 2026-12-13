@@ -671,7 +671,7 @@ defmodule WandererAppWeb.Maps.MapSubscriptionsComponent do
         :if={not @readonly && @is_adding_subscription?}
         id={"subscription-form-modal-#{@map_id}"}
         title={if is_nil(@selected_subscription), do: "Add subscription", else: "Edit subscription"}
-        class="!w-[760px] [&>.p-dialog-content]:!px-7 [&>.p-dialog-content]:!py-5 [&>.p-dialog-header]:!px-7 [&>.p-dialog-header]:!py-2 [&>.p-dialog-header>.p-dialog-header-close]:relative [&>.p-dialog-header>.p-dialog-header-close]:-right-5"
+        class="!w-[min(47.5rem,calc(100vw-2rem))] [&>.p-dialog-content]:!px-7 [&>.p-dialog-content]:!py-5 [&>.p-dialog-header]:!px-7 [&>.p-dialog-header]:!py-2 [&>.p-dialog-header>.p-dialog-header-close]:relative [&>.p-dialog-header>.p-dialog-header-close]:-right-5"
         show
         on_cancel={JS.push("cancel_edit_subscription", target: @myself)}
       >

@@ -7,6 +7,7 @@ import {
   SystemKillsList,
 } from '@/hooks/Mapper/components/mapInterface/widgets/WSystemKills/SystemKillsList';
 import { TooltipSize } from '@/hooks/Mapper/components/ui-kit/WdTooltipWrapper/utils.ts';
+import { useGlobalUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/hooks/useUserUiScale.ts';
 
 const MIN_TOOLTIP_HEIGHT = 40;
 
@@ -29,6 +30,7 @@ export const KillsCounter = ({
   const { isLoading, kills: detailedKills } = useKillsCounter({
     realSystemId: systemId,
   });
+  const scaleFactor = useGlobalUiScaleFactor();
 
   const limitedKills = useMemo(() => {
     if (!detailedKills || detailedKills.length === 0) return [];
@@ -39,15 +41,21 @@ export const KillsCounter = ({
     return null;
   }
 
+  const scaledRowHeight = Math.round(KILLS_ROW_HEIGHT * scaleFactor);
   // Calculate height based on number of kills, but ensure a minimum height
-  const killsNeededHeight = limitedKills.length * KILLS_ROW_HEIGHT;
+  const killsNeededHeight = limitedKills.length * scaledRowHeight;
   // Add a small buffer (10px) to prevent scrollbar from appearing unnecessarily
-  const tooltipHeight = Math.max(MIN_TOOLTIP_HEIGHT, Math.min(killsNeededHeight + 10, 500));
+  const tooltipHeight = Math.round(
+    Math.max(MIN_TOOLTIP_HEIGHT * scaleFactor, Math.min(killsNeededHeight + 10 * scaleFactor, 500 * scaleFactor)),
+  );
 
   return (
     <WdTooltipWrapper
       content={
-        <div className="overflow-hidden flex w-[450px] flex-col" style={{ height: `${tooltipHeight}px` }}>
+        <div
+          className="overflow-hidden flex w-[28.125rem] max-w-[90vw] flex-col"
+          style={{ height: `${tooltipHeight}px` }}
+        >
           <div className="flex-1 h-full">
             <SystemKillsList kills={limitedKills} onlyOneSystem timeRange={1} />
           </div>

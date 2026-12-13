@@ -31,7 +31,8 @@ import { MiniMapPlacement } from '@/hooks/Mapper/mapRootProvider/types.ts';
 import { PingType } from '@/hooks/Mapper/types/ping.ts';
 import type { PanelPosition } from '@reactflow/core';
 import { useHotkey } from '../../hooks/useHotkey';
-import { MINI_MAP_PLACEMENT_OFFSETS } from './constants.ts';
+import { getMinimapPlacementStyle } from './constants.ts';
+import { getUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 import {
   JumpPlannerField,
   JumpPlannerInitialSystem,
@@ -57,6 +58,7 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
       systemSignatures,
     },
     storedSettings: { interfaceSettings, settingsLocal, mapSettings, mapSettingsUpdate },
+    uiScale,
   } = useMapRootState();
 
   const {
@@ -69,6 +71,7 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
     theme,
     minimapPlacement,
   } = interfaceSettings;
+  const scaleFactor = getUiScaleFactor(uiScale);
 
   const { deleteSystems } = useDeleteSystems();
   const { mapRef, runCommand } = useCommonMapEventProcessor();
@@ -269,21 +272,19 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
     outCommand({ type: OutCommand.loadSignatures, data: {} });
   }, [isShowUnsplashedSignatures, systems]);
 
-  const { showMinimap, minimapPosition, minimapClasses } = useMemo(() => {
+  const { showMinimap, minimapPosition, minimapStyle } = useMemo(() => {
     const rawPlacement = minimapPlacement == null ? MiniMapPlacement.rightBottom : minimapPlacement;
 
     if (rawPlacement === MiniMapPlacement.hide) {
-      return { minimapPosition: undefined, showMinimap: false, minimapClasses: '' };
+      return { minimapPosition: undefined, showMinimap: false, minimapStyle: undefined };
     }
-
-    const mmClasses = MINI_MAP_PLACEMENT_OFFSETS[rawPlacement];
 
     return {
       minimapPosition: MINIMAP_PLACEMENT_MAP[rawPlacement] as PanelPosition,
       showMinimap: true,
-      minimapClasses: isShowMenu ? mmClasses.default : mmClasses.withLeftMenu,
+      minimapStyle: getMinimapPlacementStyle(rawPlacement, isShowMenu, scaleFactor),
     };
-  }, [minimapPlacement, isShowMenu]);
+  }, [minimapPlacement, isShowMenu, scaleFactor]);
 
   return (
     <>
@@ -295,7 +296,7 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
         onSystemContextMenu={handleSystemContextMenu}
         onSelectionContextMenu={handleSystemMultipleContext}
         onChangeViewport={handleChangeViewport}
-        minimapClasses={minimapClasses}
+        minimapStyle={minimapStyle}
         isShowMinimap={showMinimap}
         showKSpaceBG={isShowKSpace}
         isThickConnections={isThickConnections}

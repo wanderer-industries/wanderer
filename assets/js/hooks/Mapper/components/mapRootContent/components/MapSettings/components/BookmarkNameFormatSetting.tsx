@@ -91,8 +91,8 @@ const CustomMappingInput = ({
   }, [mappingKey, defaultVal, savedMapping, localMapping, setLocalMapping, updateSetting]);
 
   return (
-    <div className="flex flex-col gap-1 w-[120px]">
-      <label className="text-stone-400 text-[10px]">{label}</label>
+    <div className="flex flex-col gap-1 w-[7.5rem]">
+      <label className="text-stone-400 text-[0.625rem]">{label}</label>
       <InputText
         className="text-xs w-full py-1 px-2"
         value={value}
@@ -280,8 +280,8 @@ export const BookmarkNameFormatSetting = () => {
   return (
     <div className="flex flex-col gap-3 mt-2">
       <div className="flex justify-between items-end">
-        <label className="text-[var(--gray-200)] text-[13px] select-none">Bookmark Name Format</label>
-        <WdButton size="small" outlined onClick={resetToDefault} className="text-xs py-1 px-2 h-auto min-h-[24px]">
+        <label className="text-[var(--gray-200)] text-[0.8125rem] select-none">Bookmark Name Format</label>
+        <WdButton size="small" outlined onClick={resetToDefault} className="text-xs py-1 px-2 h-auto min-h-[1.5rem]">
           Reset to Default
         </WdButton>
       </div>
@@ -300,7 +300,7 @@ export const BookmarkNameFormatSetting = () => {
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 text-xs text-stone-400 p-2 bg-stone-800/50 rounded border border-stone-800 mt-2 max-h-[160px]">
+      <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 text-xs text-stone-400 p-2 bg-stone-800/50 rounded border border-stone-800 mt-2 max-h-[10rem]">
         <h4 className="text-stone-300 font-semibold mb-2">Available Variables (Click to insert)</h4>
         <ul className="space-y-1">
           {VARIABLES.map(v => (
@@ -332,7 +332,7 @@ export const BookmarkNameFormatSetting = () => {
               <WdButton
                 size="small"
                 outlined
-                className="text-xs py-1 px-2 h-auto min-h-[24px]"
+                className="text-xs py-1 px-2 h-auto min-h-[1.5rem]"
                 onClick={() => {
                   setLocalMapping({});
                   updateSetting(UserSettingsRemoteProps.bookmark_custom_mapping, {});

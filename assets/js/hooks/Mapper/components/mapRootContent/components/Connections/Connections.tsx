@@ -1,4 +1,5 @@
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
+import { getUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 import {
   ConnectionInfoOutput,
   ConnectionOutput,
@@ -28,6 +29,9 @@ export interface ConnectionPassagesContentProps {
 }
 
 export const ConnectionPassages = ({ passages = [], onEditPassage }: ConnectionPassagesContentProps) => {
+  const { uiScale } = useMapRootState();
+  const scaleFactor = getUiScaleFactor(uiScale);
+
   const itemTemplate = useCallback(
     (item: PassageWithSourceTarget, options: VirtualScrollerTemplateOptions) => {
       return (
@@ -53,7 +57,7 @@ export const ConnectionPassages = ({ passages = [], onEditPassage }: ConnectionP
   return (
     <VirtualScroller
       items={passages}
-      itemSize={43}
+      itemSize={Math.round(43 * scaleFactor)}
       itemTemplate={itemTemplate}
       className={clsx(
         classes.VirtualScroller,
@@ -215,7 +219,7 @@ export const Connections = ({ selectedConnection, onHide }: OnTheMapProps) => {
                   className={clsx(classes.InfoTextSize, 'select-none text-center')}
                   hideRegion
                 />
-                <span className="pi pi-angle-double-right text-stone-500 text-[15px]"></span>
+                <span className="pi pi-angle-double-right text-stone-500 text-[0.9375rem]"></span>
                 <SystemView
                   showCustomName
                   systemId={cnInfo.target}
