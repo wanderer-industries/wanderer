@@ -17,6 +17,7 @@ import { TooltipPosition, WdTooltipWrapper } from '@/hooks/Mapper/components/ui-
 import { Tag } from 'primereact/tag';
 import { LocalCounter } from '@/hooks/Mapper/components/map/components/LocalCounter';
 import { KillsCounter } from '@/hooks/Mapper/components/map/components/KillsCounter';
+import { DrifterIndicator } from '@/hooks/Mapper/components/map/components/DrifterIndicator';
 import { useLocalCounter } from '@/hooks/Mapper/components/hooks/useLocalCounter.ts';
 
 // let render = 0;
@@ -143,6 +144,9 @@ export const SolarSystemNodeDefault = memo((props: NodeProps<MapSolarSystemType>
 
               <div className="flex items-center gap-0.5 justify-end">
                 <div className={classes.StatusIcons}>
+                  {nodeVars.drifters && (
+                    <DrifterIndicator drifters={nodeVars.drifters} driftersUpdatedAt={nodeVars.driftersUpdatedAt} />
+                  )}
                   {nodeVars.locked && <i className={clsx(PrimeIcons.LOCK, classes.lockIcon)} />}
                   {nodeVars.hubs.includes(nodeVars.solarSystemId) && (
                     <i className={clsx(PrimeIcons.MAP_MARKER, classes.mapMarker)} />
