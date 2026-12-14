@@ -104,6 +104,16 @@ export enum SignatureKindDE {
   Starbase = 'Sternenbasis',
 }
 
+export enum SignatureKindKO {
+  CosmicSignature = '코즈믹 시그니처',
+  CosmicAnomaly = '코즈믹 어노말리',
+  Structure = '구조물',
+  Ship = '함선',
+  Deployable = '전개물',
+  Drone = '드론',
+  Starbase = '스타베이스',
+}
+
 export enum SignatureGroupENG {
   CosmicSignature = 'Cosmic Signature',
   Wormhole = 'Wormhole',
@@ -142,4 +152,14 @@ export enum SignatureGroupDE {
   DataSite = 'Datengebiet',
   OreSite = 'Mineraliengebiet',
   CombatSite = 'Kampfgebiet',
+}
+
+export enum SignatureGroupKO {
+  CosmicSignature = '코즈믹 시그니처',
+  Wormhole = '웜홀',
+  GasSite = '가스 사이트',
+  RelicSite = '유물 사이트',
+  DataSite = '데이터 사이트',
+  OreSite = '채광 사이트',
+  CombatSite = '전투 사이트',
 }
