@@ -70,7 +70,7 @@ export const MapSettingsComp = ({ visible, onHide }: MapSettingsProps) => {
       header="Map user settings"
       visible
       draggable={false}
-      className="w-[600px] h-[460px]"
+      className="w-[850px] h-[700px] max-w-[calc(100vw-2rem)]"
       contentClassName="custom-scrollbar"
       onShow={handleShow}
       onHide={handleHide}

@@ -209,12 +209,11 @@ defmodule WandererAppWeb.MapCoreEventHandler do
     {:noreply, socket}
   end
 
-  # Export hands the whole map over as one file, so it asks for the permission to see the map
-  # rather than relying on the caller having got this far.
+  # Map contents transfers require administrative access to the shared map.
   def handle_ui_event(
         "export_map_data",
         params,
-        %{assigns: %{map_id: map_id, user_permissions: %{view_system: true}}} = socket
+        %{assigns: %{map_id: map_id, user_permissions: %{admin_map: true}}} = socket
       ) do
     include_signatures = Map.get(params || %{}, "include_signatures", true)
 
@@ -240,7 +239,7 @@ defmodule WandererAppWeb.MapCoreEventHandler do
             current_user: %{id: current_user_id},
             has_tracked_characters?: true,
             main_character_id: main_character_id,
-            user_permissions: %{add_system: true}
+            user_permissions: %{admin_map: true}
           }
         } = socket
       )

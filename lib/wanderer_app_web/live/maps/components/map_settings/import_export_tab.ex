@@ -5,6 +5,7 @@ defmodule WandererAppWeb.Maps.MapSettings.ImportExportTab do
   attr :importing, :boolean, required: true
   attr :map_slug, :string, required: true
   attr :export_settings, :map, required: true
+  attr :current_user, :any, required: true
 
   def content(assigns) do
     ~H"""
@@ -18,7 +19,10 @@ defmodule WandererAppWeb.Maps.MapSettings.ImportExportTab do
           class="mt-0.5 h-5 w-5 shrink-0 text-amber-400/80"
         />
         <div class="min-w-0">
-          <p class="text-sm font-medium text-amber-200/90">Import is temporarily unavailable</p>
+          <p class="text-sm font-medium text-amber-200/90">
+            Map settings import is temporarily unavailable
+          </p>
+
           <p class="mt-1 text-sm leading-5 text-neutral-400">
             We're reviewing the import workflow and evaluating the safest way to restore it.
           </p>
@@ -29,6 +33,7 @@ defmodule WandererAppWeb.Maps.MapSettings.ImportExportTab do
         <div class="flex items-center justify-between gap-6">
           <div class="min-w-0">
             <h3 class="text-sm font-medium text-neutral-200">Export map settings</h3>
+
             <p class="mt-1 text-sm leading-5 text-neutral-500">
               Download the current map settings as a JSON backup.
             </p>
@@ -53,6 +58,12 @@ defmodule WandererAppWeb.Maps.MapSettings.ImportExportTab do
         <%!-- Import is intentionally disabled until the backend workflow is restored. --%>
       </.form>
       <progress :if={@importing} class="progress w-56"></progress>
+      <.live_component
+        module={WandererAppWeb.Maps.MapSettings.MapContentsTransfer}
+        id={"map-contents-transfer-#{@map_slug}"}
+        map_slug={@map_slug}
+        current_user={@current_user}
+      />
     </div>
     """
   end
