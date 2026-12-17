@@ -5,12 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { TabPanel, TabView } from 'primereact/tabview';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
 import { OutCommand, UserPermission } from '@/hooks/Mapper/types';
-import {
-  CONNECTIONS_CHECKBOXES_PROPS,
-  DOTLAN_BEHAVIOR_SETTING,
-  SIGNATURES_CHECKBOXES_PROPS,
-  SYSTEMS_CHECKBOXES_PROPS,
-} from './constants.ts';
+import { SIGNATURES_CHECKBOXES_PROPS } from './constants.ts';
 import {
   MapSettingsProvider,
   useMapSettings,
@@ -82,25 +77,12 @@ export const MapSettingsComp = ({ visible, onHide }: MapSettingsProps) => {
             className={clsx('vertical-tabs-container h-full min-w-0 overflow-hidden', styles.tabViewContent)}
             onTabChange={e => setActiveIndex(e.index)}
           >
-            <TabPanel header="Common" headerClassName={styles.verticalTabHeader}>
+            <TabPanel header="Common" className="h-full" headerClassName={styles.verticalTabHeader}>
               <CommonSettings />
             </TabPanel>
 
             <TabPanel header="Notification" headerClassName={styles.verticalTabHeader}>
               <NotificationSettings />
-            </TabPanel>
-
-            <TabPanel header="Systems" headerClassName={styles.verticalTabHeader}>
-              <div className="flex h-full w-full flex-col gap-1">
-                {renderSettingsList(SYSTEMS_CHECKBOXES_PROPS)}
-                <div className={clsx('mt-3 border-t pt-3', styles.dotlanSetting)}>
-                  {renderSettingItem(DOTLAN_BEHAVIOR_SETTING)}
-                </div>
-              </div>
-            </TabPanel>
-
-            <TabPanel header="Connections" headerClassName={styles.verticalTabHeader}>
-              {renderSettingsList(CONNECTIONS_CHECKBOXES_PROPS)}
             </TabPanel>
 
             <TabPanel header="Signatures" headerClassName={styles.verticalTabHeader}>

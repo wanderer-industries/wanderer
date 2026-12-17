@@ -29,5 +29,6 @@ export * from './WdDialog.tsx';
 export * from './WdConfirmDialog.tsx';
 export * from './WdInputText.tsx';
 export * from './WdSelectionToolbar.tsx';
+export * from './WdSeparator';
 export * from './constants.ts';
 export * from './RespawnTag';

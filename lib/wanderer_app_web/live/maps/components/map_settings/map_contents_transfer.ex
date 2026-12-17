@@ -118,7 +118,9 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
       <div>
         <h3 class="text-sm font-medium">Map contents</h3>
         <p class="mt-1 text-sm opacity-70">
-          Transfer systems, connections and signatures using a JSON file.
+          Export all systems currently present on the map, saved connections and optional active signatures.
+          Systems outside the current view are included. Previously removed systems are excluded.
+          Import adds missing data and keeps existing systems' positions and attributes.
         </p>
       </div>
 
