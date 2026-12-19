@@ -215,10 +215,9 @@ defmodule WandererAppWeb.MapCoreEventHandler do
         params,
         %{assigns: %{map_id: map_id, user_permissions: %{admin_map: true}}} = socket
       ) do
-    include_signatures = Map.get(params || %{}, "include_signatures", true)
-
-    case WandererApp.Map.Operations.Transfer.export(map_id,
-           include_signatures: include_signatures
+    case WandererApp.Map.Operations.Transfer.export(
+           map_id,
+           WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
          ) do
       {:ok, data} ->
         {:reply, %{data: data}, socket}
@@ -244,14 +243,12 @@ defmodule WandererAppWeb.MapCoreEventHandler do
         } = socket
       )
       when not is_nil(main_character_id) do
-    include_signatures = Map.get(params, "include_signatures", true)
-
     case WandererApp.Map.Operations.Transfer.import(
            map_id,
            data,
            current_user_id,
            main_character_id,
-           include_signatures: include_signatures
+           WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
          ) do
       {:ok, stats} ->
         {:reply, %{result: stats}, socket}

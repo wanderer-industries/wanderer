@@ -193,6 +193,28 @@ defmodule WandererApp.Api.MapSystem do
       ]
     end
 
+    update :import do
+      # Internal transfer action; the public update keeps identifiers immutable.
+      require_atomic? false
+      atomic_upgrade? false
+
+      accept [
+        :name,
+        :position_x,
+        :position_y,
+        :status,
+        :visible,
+        :locked,
+        :custom_name,
+        :description,
+        :tag,
+        :temporary_name,
+        :labels,
+        :linked_sig_eve_id,
+        :added_at
+      ]
+    end
+
     destroy :destroy do
       primary? true
       require_atomic? false

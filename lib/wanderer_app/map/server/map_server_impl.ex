@@ -280,19 +280,6 @@ defmodule WandererApp.Map.Server.Impl do
   defdelegate update_connection_custom_info(map_id, connection_update), to: ConnectionsImpl
   defdelegate update_signatures(map_id, signatures_update), to: SignaturesImpl
 
-  def import_settings(map_id, settings, user_id) do
-    WandererApp.Cache.put(
-      "map_#{map_id}:importing",
-      true
-    )
-
-    maybe_import_systems(map_id, settings, user_id, nil)
-    maybe_import_connections(map_id, settings, user_id)
-    maybe_import_hubs(map_id, settings, user_id)
-
-    WandererApp.Cache.take("map_#{map_id}:importing")
-  end
-
   def save_map_state(map_id) do
     systems_last_activity =
       map_id
@@ -582,112 +569,6 @@ defmodule WandererApp.Map.Server.Impl do
     WandererApp.Cache.insert("map_#{map_id}:invalidate_character_ids", character_ids)
 
     %{state | map: map, acls: acls, map_opts: map_options(options)}
-  end
-
-  def maybe_import_systems(
-        map_id,
-        %{"systems" => systems} = _settings,
-        user_id,
-        character_id
-      ) do
-    systems
-    |> Enum.each(fn %{
-                      "description" => description,
-                      "id" => id,
-                      "labels" => labels,
-                      "locked" => locked,
-                      "name" => name,
-                      "position" => %{"x" => x, "y" => y},
-                      "status" => status,
-                      "tag" => tag,
-                      "temporary_name" => temporary_name
-                    } ->
-      solar_system_id = id |> String.to_integer()
-
-      add_system(
-        map_id,
-        %{
-          solar_system_id: solar_system_id,
-          coordinates: %{"x" => round(x), "y" => round(y)}
-        },
-        user_id,
-        character_id
-      )
-
-      update_system_name(map_id, %{solar_system_id: solar_system_id, name: name})
-
-      update_system_description(map_id, %{
-        solar_system_id: solar_system_id,
-        description: description
-      })
-
-      update_system_status(map_id, %{solar_system_id: solar_system_id, status: status})
-
-      update_system_tag(map_id, %{solar_system_id: solar_system_id, tag: tag})
-
-      update_system_temporary_name(map_id, %{
-        solar_system_id: solar_system_id,
-        temporary_name: temporary_name
-      })
-
-      update_system_locked(map_id, %{solar_system_id: solar_system_id, locked: locked})
-
-      update_system_labels(map_id, %{solar_system_id: solar_system_id, labels: labels})
-    end)
-
-    removed_system_ids =
-      systems
-      |> Enum.filter(fn system -> not system["visible"] end)
-      |> Enum.map(fn system -> system["id"] end)
-      |> Enum.map(&String.to_integer/1)
-
-    delete_systems(map_id, removed_system_ids, user_id, character_id)
-  end
-
-  def maybe_import_connections(map_id, %{"connections" => connections} = _settings, _user_id) do
-    connections
-    |> Enum.each(fn %{
-                      "source" => source,
-                      "target" => target,
-                      "mass_status" => mass_status,
-                      "time_status" => time_status,
-                      "ship_size_type" => ship_size_type
-                    } ->
-      source_id = source |> String.to_integer()
-      target_id = target |> String.to_integer()
-
-      add_connection(map_id, %{
-        solar_system_source_id: source_id,
-        solar_system_target_id: target_id
-      })
-
-      update_connection_time_status(map_id, %{
-        solar_system_source_id: source_id,
-        solar_system_target_id: target_id,
-        time_status: time_status
-      })
-
-      update_connection_mass_status(map_id, %{
-        solar_system_source_id: source_id,
-        solar_system_target_id: target_id,
-        mass_status: mass_status
-      })
-
-      update_connection_ship_size_type(map_id, %{
-        solar_system_source_id: source_id,
-        solar_system_target_id: target_id,
-        ship_size_type: ship_size_type
-      })
-    end)
-  end
-
-  def maybe_import_hubs(map_id, %{"hubs" => hubs} = _settings, _user_id) do
-    hubs
-    |> Enum.each(fn hub ->
-      solar_system_id = hub |> String.to_integer()
-
-      add_hub(map_id, %{solar_system_id: solar_system_id})
-    end)
   end
 
   defp update_presence(map_id) do

@@ -588,9 +588,10 @@
               </li>
 
               <li
+                :for={tab <- map_transfer_tabs()}
                 class={[
                   "p-unselectable-text",
-                  classes("p-tabview-selected p-highlight": @active_settings_tab == "import")
+                  classes("p-tabview-selected p-highlight": @active_settings_tab == tab.id)
                 ]}
                 role="presentation"
                 data-pc-name=""
@@ -601,19 +602,19 @@
                   role="tab"
                   class="p-tabview-nav-link flex w-full p-[10px]"
                   tabindex="0"
-                  aria-controls="pr_id_331_content"
-                  aria-selected="false"
+                  aria-controls={"map-transfer-#{tab.id}"}
+                  aria-selected={@active_settings_tab == tab.id}
                   aria-disabled="false"
                   data-pc-section="headeraction"
                   phx-click="change_settings_tab"
-                  phx-value-tab="import"
+                  phx-value-tab={tab.id}
                 >
                   <span
                     class="p-tabview-title inline-flex items-center gap-1 leading-none"
                     data-pc-section="headertitle"
                   >
-                    <.icon name="hero-document-arrow-down-solid" class="h-4 w-4 shrink-0" />
-                    <span>Import/Export</span>
+                    <.icon name={tab.icon} class="h-4 w-4 shrink-0" />
+                    <span>{tab.label}</span>
                   </span>
                 </button>
               </li>
@@ -750,15 +751,15 @@
             </div>
 
             <div
-              :if={@active_settings_tab == "import"}
+              :for={tab <- map_transfer_tabs()}
+              id={"map-transfer-#{tab.id}"}
+              hidden={@active_settings_tab != tab.id}
               class="mapSettingsScrollableTab custom-scrollbar"
             >
               <WandererAppWeb.Maps.MapSettings.ImportExportTab.content
-                form={@import_form}
-                importing={@importing}
                 map_slug={@map_slug}
-                export_settings={@export_settings}
                 current_user={@current_user}
+                operation={tab.operation}
               />
             </div>
 
@@ -832,7 +833,6 @@
             <.button
               type="button"
               severity="error"
-              class="py-[4px]"
               phx-click="reset_common_settings"
             >
               Reset
@@ -842,7 +842,6 @@
               type="submit"
               form="map-settings-common-form"
               outlined={false}
-              class="py-[4px]"
             >
               Save
             </.button>
@@ -855,13 +854,12 @@
             <.button
               type="button"
               severity="error"
-              class="py-[4px]"
               phx-click="reset_access_lists"
             >
               Reset
             </.button>
 
-            <.button type="button" outlined={false} class="py-[4px]" phx-click="save_access_lists">
+            <.button type="button" outlined={false} phx-click="save_access_lists">
               Save
             </.button>
           </div>
@@ -874,7 +872,6 @@
               type="submit"
               form="discord-notification-form"
               outlined={false}
-              class="py-[4px]"
             >
               Save
             </.button>

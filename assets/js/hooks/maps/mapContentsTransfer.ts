@@ -1,4 +1,4 @@
-import { loadTextFile } from '../Mapper/utils/loadTextFile';
+import { loadTextFileWithName } from '../Mapper/utils/loadTextFile';
 import { saveTextFile } from '../Mapper/utils/saveToFile';
 
 interface MapContentsTransferHook {
@@ -18,8 +18,9 @@ export default {
 
     this.importClick = async () => {
       try {
-        const data: unknown = JSON.parse(await loadTextFile());
-        this.pushEventTo(this.el, 'preview-import', { data });
+        const { name, text } = await loadTextFileWithName();
+        const data: unknown = JSON.parse(text);
+        this.pushEventTo(this.el, 'preview-import', { data, filename: name });
       } catch {
         this.pushEventTo(this.el, 'import-file-error', {});
       }

@@ -12,7 +12,13 @@ defmodule WandererAppWeb.MapsLive do
 
   @pubsub_client Application.compile_env(:wanderer_app, :pubsub_client)
 
+  @map_transfer_tabs [
+    %{id: "export", label: "Export", operation: :export, icon: "hero-document-arrow-down-solid"},
+    %{id: "import", label: "Import", operation: :import, icon: "hero-document-arrow-up-solid"}
+  ]
+
   defp map_view_options, do: @map_view_options
+  defp map_transfer_tabs, do: @map_transfer_tabs
 
   @impl true
   def mount(
@@ -33,7 +39,6 @@ defmodule WandererAppWeb.MapsLive do
      socket
      |> assign(
        characters: user_characters,
-       importing: false,
        map_subscriptions_enabled?: WandererApp.Env.map_subscriptions_enabled?(),
        webhooks_enabled?: WandererApp.Env.webhooks_enabled?(),
        restrict_maps_creation?: WandererApp.Env.restrict_maps_creation?(),
@@ -133,10 +138,6 @@ defmodule WandererAppWeb.MapsLive do
     WandererApp.Maps.check_user_can_edit_map(map_slug, current_user)
     |> case do
       {:ok, map} ->
-        {:ok, export_settings} =
-          map
-          |> WandererApp.Map.Server.get_export_settings()
-
         {:ok, options_form_data} = WandererApp.MapRepo.options_to_form_data(map)
 
         socket
@@ -149,9 +150,6 @@ defmodule WandererAppWeb.MapsLive do
         |> assign_sse_enablement_status(map.id)
         |> assign(:map, map)
         |> assign(
-          export_settings: export_settings |> _get_export_map_data(),
-          import_form: to_form(%{}),
-          importing: false,
           show_settings?: true,
           is_topping_up?: false,
           active_settings_tab: "common",
@@ -160,13 +158,6 @@ defmodule WandererAppWeb.MapsLive do
           options_form: options_form_data |> to_form()
         )
         |> assign_common_form(map, url)
-        |> allow_upload(:settings,
-          accept: ~w(.json),
-          max_entries: 1,
-          max_file_size: 10_000_000,
-          auto_upload: true,
-          progress: &handle_progress/3
-        )
         |> subscribe_to_discord_status(map.id)
 
       _ ->
@@ -732,13 +723,31 @@ defmodule WandererAppWeb.MapsLive do
   end
 
   @impl true
-  def handle_event("import", _form, socket) do
+  def handle_event(_event, _, socket) do
     {:noreply, socket}
   end
 
   @impl true
-  def handle_event(_event, _, socket) do
-    {:noreply, socket}
+  def handle_info(%{event: :map_imported, map_id: map_id}, socket) do
+    if socket.assigns[:map_id] == map_id do
+      case WandererApp.Maps.check_user_can_edit_map(
+             socket.assigns.map_slug,
+             socket.assigns.current_user
+           ) do
+        {:ok, map} ->
+          {:ok, form_data} = WandererApp.MapRepo.options_to_form_data(map)
+
+          {:noreply,
+           socket
+           |> assign(map: map, options_form: to_form(form_data))
+           |> assign_common_form(map, ~p"/maps/#{map.slug}/settings")}
+
+        _ ->
+          {:noreply, socket}
+      end
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
@@ -764,116 +773,13 @@ defmodule WandererAppWeb.MapsLive do
 
   @impl true
   def handle_info(
-        {ref, result},
+        {ref, _result},
         socket
       ) do
     Process.demonitor(ref, [:flush])
 
-    case result do
-      :imported ->
-        {:noreply,
-         socket
-         |> assign(importing: false)
-         |> put_flash(:info, "Map settings imported successfully!")}
-
-      _ ->
-        {:noreply, socket}
-    end
+    {:noreply, socket}
   end
-
-  def handle_progress(
-        :settings,
-        entry,
-        %{assigns: %{current_user: _current_user, map_id: _map_id}} = socket
-      ) do
-    if entry.done? do
-      [_uploaded_file_path] =
-        consume_uploaded_entries(socket, :settings, fn %{path: path}, _entry ->
-          tmp_file_path =
-            System.tmp_dir!()
-            |> Path.join("map_settings_" <> to_string(:rand.uniform(256)) <> ".json")
-
-          File.cp!(path, tmp_file_path)
-          {:ok, tmp_file_path}
-        end)
-
-      # Task.async(fn ->
-      #   {:ok, data} =
-      #     WandererApp.Utils.JSONUtil.read_json(uploaded_file_path)
-
-      #   WandererApp.Map.Manager.start_map(map_id)
-
-      #   :timer.sleep(1000)
-
-      #   map_id
-      #   |> WandererApp.Map.Server.import_settings(data, current_user.id)
-
-      #   :imported
-      # end)
-
-      {:noreply,
-       socket
-       |> assign(importing: true)
-       |> put_flash(:loading, "Importing map settings...")}
-    else
-      {:noreply, socket}
-    end
-  end
-
-  defp _get_export_map_data(map) do
-    %{
-      systems: map.systems |> Enum.map(&_map_ui_system/1),
-      hubs: map.hubs,
-      connections: map.connections |> Enum.map(&_map_ui_connection/1)
-    }
-  end
-
-  defp _map_ui_system(
-         %{
-           solar_system_id: solar_system_id,
-           name: name,
-           description: description,
-           position_x: position_x,
-           position_y: position_y,
-           locked: locked,
-           tag: tag,
-           labels: labels,
-           status: status,
-           visible: visible
-         } = _system
-       ) do
-    %{
-      id: "#{solar_system_id}",
-      position: %{x: position_x, y: position_y},
-      description: description,
-      name: name,
-      labels: labels,
-      locked: locked,
-      status: status,
-      tag: tag,
-      visible: visible
-    }
-  end
-
-  defp _map_ui_connection(
-         %{
-           solar_system_source: solar_system_source,
-           solar_system_target: solar_system_target,
-           mass_status: mass_status,
-           time_status: time_status,
-           ship_size_type: ship_size_type,
-           locked: locked
-         } = _connection
-       ),
-       do: %{
-         id: "#{solar_system_source}_#{solar_system_target}",
-         mass_status: mass_status,
-         time_status: time_status,
-         ship_size_type: ship_size_type,
-         locked: locked,
-         source: "#{solar_system_source}",
-         target: "#{solar_system_target}"
-       }
 
   defp load_maps(current_user) do
     {:ok, maps} = WandererApp.Maps.get_available_maps(current_user)

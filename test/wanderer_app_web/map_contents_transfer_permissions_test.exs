@@ -1,5 +1,6 @@
 defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
   use WandererApp.DataCase, async: false
+  require Phoenix.LiveViewTest
 
   alias WandererAppWeb.MapCoreEventHandler
   alias WandererAppWeb.Maps.MapSettings.MapContentsTransfer
@@ -84,7 +85,8 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert {:noreply, preview} =
              MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, socket)
 
-    assert preview.assigns.pending_import == @document
+    assert preview.assigns.pending_import["version"] == 1
+    assert preview.assigns.pending_counts.systems == 0
   end
 
   test "revoking admin access after preview blocks confirmation", %{
@@ -108,7 +110,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert {:noreply, imported} = MapContentsTransfer.handle_event("confirm-import", %{}, socket)
     assert imported.assigns.error == nil
     assert imported.assigns.pending_import == nil
-    assert imported.assigns.message == "Added 0 systems, 0 connections and 0 signatures."
+    assert imported.assigns.message == "The selected data is already present. Nothing changed."
   end
 
   test "admin receives a validation error for a settings file", %{socket: socket} do
@@ -120,6 +122,209 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
              )
 
     assert result.assigns.pending_import == nil
-    assert result.assigns.error == "Select a valid map contents export (version 1)."
+
+    assert result.assigns.error ==
+             "Select a valid map export (version 1, version 2 or a legacy settings file)."
+  end
+
+  test "preview responds to section and visibility options", %{socket: socket} do
+    document = %{
+      "version" => 2,
+      "systems" => [
+        %{"solar_system_id" => 30_000_142, "visible" => true},
+        %{"solar_system_id" => 30_002_187, "visible" => false}
+      ],
+      "connections" => [%{"source" => 30_000_142, "target" => 30_002_187}],
+      "signatures" => [%{"solar_system_id" => 30_000_142, "eve_id" => "ABC-123"}]
+    }
+
+    {:noreply, socket} =
+      MapContentsTransfer.handle_event("preview-import", %{"data" => document}, socket)
+
+    assert socket.assigns.pending_counts.systems == 2
+    assert socket.assigns.pending_counts.connections == 1
+
+    {:noreply, socket} =
+      MapContentsTransfer.handle_event(
+        "options",
+        %{
+          "transfer" => %{
+            "system_visibility" => "visible",
+            "include_signatures" => "false",
+            "overwrite_existing" => "true"
+          }
+        },
+        socket
+      )
+
+    assert socket.assigns.pending_counts.systems == 1
+    assert socket.assigns.pending_counts.connections == 0
+    assert socket.assigns.pending_counts.signatures == 0
+    assert socket.assigns.options.overwrite_existing
+  end
+
+  test "sections render the controls for their operation", context do
+    for operation <- [:import, :export] do
+      html =
+        Phoenix.LiveViewTest.render_component(MapContentsTransfer,
+          id: "transfer-#{operation}",
+          map_slug: context.map.slug,
+          current_user: context.user,
+          operation: operation,
+          pending_import: if(operation == :import, do: @document, else: nil)
+        )
+
+      assert html =~ "transfer[include_connections]"
+      assert html =~ "transfer[include_signatures]"
+      assert html =~ "transfer[system_visibility]"
+
+      if operation == :import do
+        assert html =~ "Update existing records"
+        assert html =~ "data-import-map"
+        refute html =~ "phx-click=\"export-map\""
+      else
+        assert html =~ "phx-click=\"export-map\""
+        refute html =~ "Update existing records"
+        refute html =~ "data-import-map"
+      end
+    end
+  end
+
+  test "export options stay independent of import selection", context do
+    {:ok, export_socket} = MapContentsTransfer.mount(%Phoenix.LiveView.Socket{})
+
+    {:ok, export_socket} =
+      MapContentsTransfer.update(
+        %{
+          id: "independent-export",
+          map_slug: context.map.slug,
+          current_user: context.user,
+          operation: :export
+        },
+        export_socket
+      )
+
+    {:noreply, import_socket} =
+      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, context.socket)
+
+    {:noreply, export_socket} =
+      MapContentsTransfer.handle_event(
+        "options",
+        %{
+          "transfer" => %{
+            "include_signatures" => "false",
+            "system_visibility" => "invisible"
+          }
+        },
+        export_socket
+      )
+
+    refute export_socket.assigns.options.include_signatures
+    assert export_socket.assigns.options.system_visibility == "invisible"
+    assert import_socket.assigns.options.include_signatures
+    assert import_socket.assigns.options.system_visibility == "all"
+    assert import_socket.assigns.pending_import != nil
+    assert export_socket.assigns.pending_import == nil
+  end
+
+  test "import controls stay visible and unlock only for a valid file", context do
+    render = fn socket ->
+      Phoenix.LiveViewTest.render_component(MapContentsTransfer,
+        id: "import-state-test",
+        map_slug: context.map.slug,
+        current_user: context.user,
+        operation: :import,
+        pending_import: socket.assigns.pending_import,
+        pending_counts: socket.assigns.pending_counts,
+        options: socket.assigns.options
+      )
+      |> Floki.parse_document!()
+    end
+
+    initial = render.(context.socket)
+    assert length(Floki.find(initial, "fieldset[disabled]")) == 1
+    assert length(Floki.find(initial, "input[type=checkbox]")) == 9
+    assert length(Floki.find(initial, "button[phx-click=confirm-import][disabled]")) == 1
+    assert length(Floki.find(initial, "[aria-label='Import summary']")) == 1
+    assert Floki.find(initial, "button[phx-click=export-map]") == []
+
+    {:noreply, unchanged} =
+      MapContentsTransfer.handle_event(
+        "options",
+        %{
+          "transfer" => %{"overwrite_existing" => "true"}
+        },
+        context.socket
+      )
+
+    assert unchanged.assigns.options == context.socket.assigns.options
+
+    {:noreply, loaded} =
+      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, context.socket)
+
+    ready = render.(loaded)
+    assert Floki.find(ready, "fieldset[disabled]") == []
+    assert Floki.find(ready, "button[phx-click=confirm-import][disabled]") == []
+
+    assert length(Floki.find(initial, "input,select,button")) ==
+             length(Floki.find(ready, "input,select,button"))
+
+    {:noreply, cancelled} = MapContentsTransfer.handle_event("cancel-import", %{}, loaded)
+    assert length(Floki.find(render.(cancelled), "fieldset[disabled]")) == 1
+
+    {:noreply, invalid} =
+      MapContentsTransfer.handle_event("preview-import", %{"data" => %{}}, loaded)
+
+    assert invalid.assigns.pending_import == nil
+    assert length(Floki.find(render.(invalid), "button[phx-click=confirm-import][disabled]")) == 1
+  end
+
+  test "selected filename is shown and cleared with the import document", context do
+    filename = "Тестовая карта <demo>.json"
+
+    {:noreply, loaded} =
+      MapContentsTransfer.handle_event(
+        "preview-import",
+        %{
+          "data" => @document,
+          "filename" => filename
+        },
+        context.socket
+      )
+
+    assert loaded.assigns.import_filename == filename
+
+    html =
+      Phoenix.LiveViewTest.render_component(MapContentsTransfer,
+        id: "filename-test",
+        map_slug: context.map.slug,
+        current_user: context.user,
+        pending_import: loaded.assigns.pending_import,
+        import_filename: loaded.assigns.import_filename
+      )
+
+    assert html =~ "&lt;demo&gt;"
+    assert html =~ "hero-check-circle-solid"
+    assert html =~ "border-solid"
+    assert filename in Floki.attribute(Floki.parse_document!(html), "p[title]", "title")
+
+    {:noreply, cancelled} = MapContentsTransfer.handle_event("cancel-import", %{}, loaded)
+    assert cancelled.assigns.import_filename == nil
+
+    {:noreply, invalid} =
+      MapContentsTransfer.handle_event(
+        "preview-import",
+        %{
+          "data" => %{},
+          "filename" => "invalid.json"
+        },
+        loaded
+      )
+
+    assert invalid.assigns.import_filename == nil
+
+    {:noreply, imported} = MapContentsTransfer.handle_event("confirm-import", %{}, loaded)
+    assert imported.assigns.error == nil
+    assert imported.assigns.import_filename == nil
   end
 end

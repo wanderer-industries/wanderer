@@ -1337,15 +1337,13 @@ defmodule WandererAppWeb.MapAPIController do
   @doc """
   GET /api/maps/{map_identifier}/export
 
-  Returns the map contents (systems, connections, signatures) as a portable document that can be
-  imported into another map, on this or another instance.
+  Returns the selected map data and configuration as a versioned portable document.
+  Options accept section flags and a system_visibility filter (all, visible, invisible).
   """
   def export_map(%{assigns: %{map_id: map_id}} = conn, params) do
-    include_signatures = params["include_signatures"] not in ["false", false]
+    options = WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
 
-    case WandererApp.Map.Operations.Transfer.export(map_id,
-           include_signatures: include_signatures
-         ) do
+    case WandererApp.Map.Operations.Transfer.export(map_id, options) do
       {:ok, data} ->
         json(conn, %{data: data})
 
@@ -1361,7 +1359,9 @@ defmodule WandererAppWeb.MapAPIController do
   @doc """
   POST /api/maps/{map_identifier}/import
 
-  Replays an exported document into this map. Systems that already exist are left untouched.
+  Imports selected sections from v1, v2 or legacy documents in one transaction.
+  Existing records are preserved unless overwrite_existing is enabled. Selected map
+  configuration and defaults are applied independently of this flag.
   """
   # AssignMapOwner assigns both keys even when it cannot resolve an owner, so the guard is what
   # sends an unresolvable owner to the clause below instead of into an import with a nil user.
@@ -1372,11 +1372,9 @@ defmodule WandererAppWeb.MapAPIController do
       when not is_nil(char_id) and not is_nil(user_id) do
     document = params["data"] || params
 
-    include_signatures = params["include_signatures"] not in ["false", false]
+    options = WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
 
-    case WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id,
-           include_signatures: include_signatures
-         ) do
+    case WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id, options) do
       {:ok, stats} ->
         json(conn, %{data: stats})
 

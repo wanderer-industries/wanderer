@@ -1023,6 +1023,33 @@ body > div:first-of-type {
   overflow: hidden !important;
 }
 
+/* Important base-layer rules beat legacy important utility overrides in later layers. */
+@layer tailwind-base {
+  .mapSettingsDialog .p-button {
+    @apply inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center rounded-[4px] px-3 py-0 align-middle text-[13px] font-semibold leading-[16px] !important;
+  }
+
+  .mapSettingsDialog .p-button .ui-button-content {
+    @apply inline-flex items-center justify-center gap-2 leading-[16px] !important;
+  }
+
+  .mapSettingsDialog .p-button [class*='hero-'] {
+    @apply h-4 w-4 shrink-0 !important;
+  }
+}
+
+.mapSettingsDialog .verticalTabsContainer .p-tabview {
+  grid-template-columns: 170px minmax(0, 1fr);
+}
+
+.mapSettingsDialog .verticalTabsContainer .p-tabview-nav {
+  width: 100%;
+}
+
+.mapSettingsDialog .p-tabview-title {
+  white-space: nowrap;
+}
+
 .subscriptionRange {
   --subscription-range-fill: #94a3b8;
   --subscription-range-track: #27272a;
