@@ -50,6 +50,11 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
   end
 
   @impl true
+  def update(%{import_result: {_map_id, result}}, socket) do
+    {:noreply, socket} = finish_import(result, socket)
+    {:ok, socket}
+  end
+
   def update(assigns, socket), do: {:ok, assign(socket, assigns)}
 
   @impl true
@@ -141,55 +146,67 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
   defp import_document(map, document, socket) do
     user = socket.assigns.current_user
 
-    with {:ok, [character | _]} <- WandererApp.Api.Character.active_by_user(%{user_id: user.id}),
-         {:ok, stats} <-
-           Transfer.import(map.id, document, user.id, character.id, socket.assigns.options) do
-      send(self(), %{event: :map_imported, map_id: map.id})
-
-      summary =
-        @count_labels
-        |> Enum.filter(fn {key, _label} -> Map.get(stats, key, 0) > 0 end)
-        |> Enum.map_join(", ", fn {key, label} -> "#{stats[key]} #{String.downcase(label)}" end)
-
-      message =
-        if summary == "",
-          do: "The selected data is already present. Nothing changed.",
-          else: "Imported #{summary}."
-
-      {:noreply,
-       assign(socket,
-         pending_import: nil,
-         import_filename: nil,
-         pending_counts: %{},
-         error: nil,
-         message: message
-       )}
-    else
-      {:ok, []} ->
-        {:noreply, assign(socket, error: "An active character is required to import a map.")}
-
-      {:error, :runtime_refresh_failed} ->
+    cond do
+      not WandererApp.Map.Maintenance.enabled?(map.id) ->
         {:noreply,
-         assign(socket,
-           pending_import: nil,
-           import_filename: nil,
-           pending_counts: %{},
-           error: "The data was imported, but the open map could not refresh. Reload the map."
-         )}
+         assign(socket, error: "Enable Maintenance mode in Common settings before importing.")}
 
-      {:error, {:unsupported_version, version}} ->
-        invalid_file(socket, "Unsupported map export version: #{inspect(version)}.")
+      WandererApp.Map.Maintenance.busy?(map.id) ->
+        {:noreply, assign(socket, error: "A maintenance operation is already running.")}
 
-      _ ->
-        {:noreply,
-         assign(socket,
-           pending_import: nil,
-           import_filename: nil,
-           pending_counts: %{},
-           error: "Map import failed. The database changes were rolled back."
-         )}
+      true ->
+        case WandererApp.Api.Character.active_by_user(%{user_id: user.id}) do
+          {:ok, [character | _]} ->
+            send(
+              self(),
+              {:start_map_import, socket.assigns.id, map.id, document, user.id, character.id,
+               socket.assigns.options}
+            )
+
+            {:noreply, assign(socket, error: nil, message: "Importing map data...")}
+
+          _ ->
+            {:noreply, assign(socket, error: "An active character is required to import a map.")}
+        end
     end
   end
+
+  defp finish_import({:ok, stats}, socket) do
+    summary =
+      @count_labels
+      |> Enum.filter(fn {key, _label} -> Map.get(stats, key, 0) > 0 end)
+      |> Enum.map_join(", ", fn {key, label} -> "#{stats[key]} #{String.downcase(label)}" end)
+
+    message =
+      if summary == "",
+        do: "The selected data is already present. Nothing changed.",
+        else: "Imported #{summary}."
+
+    {:noreply,
+     assign(socket,
+       pending_import: nil,
+       import_filename: nil,
+       pending_counts: %{},
+       error: nil,
+       message: message
+     )}
+  end
+
+  defp finish_import({:error, :maintenance_required}, socket),
+    do:
+      {:noreply,
+       assign(socket, error: "Enable Maintenance mode in Common settings before importing.")}
+
+  defp finish_import({:error, :busy}, socket),
+    do: {:noreply, assign(socket, error: "A maintenance operation is already running.")}
+
+  defp finish_import(_error, socket),
+    do:
+      {:noreply,
+       assign(socket,
+         error: "Map import failed. The database changes were rolled back.",
+         message: nil
+       )}
 
   defp import_filename(%{"filename" => name}) when is_binary(name) and name != "", do: name
   defp import_filename(_params), do: nil
@@ -217,10 +234,20 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
 
   @impl true
   def render(assigns) do
+    map_id = Map.get(assigns, :map_id)
+    maintenance_enabled? = WandererApp.Map.Maintenance.enabled?(map_id)
+    maintenance_busy? = WandererApp.Map.Maintenance.busy?(map_id)
+
     assigns =
       assigns
+      |> assign(:maintenance_enabled?, maintenance_enabled?)
+      |> assign(:maintenance_busy?, maintenance_busy?)
       |> assign(:section_title, Map.fetch!(@operation_titles, assigns.operation))
-      |> assign(:import_locked, assigns.operation == :import and is_nil(assigns.pending_import))
+      |> assign(
+        :import_locked,
+        assigns.operation == :import and
+          (is_nil(assigns.pending_import) or not maintenance_enabled? or maintenance_busy?)
+      )
       |> assign(
         :options_form,
         to_form(%{"system_visibility" => assigns.options.system_visibility},
@@ -233,9 +260,6 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
     <section id={@id} phx-hook="MapContentsTransfer" class="flex min-w-0 flex-col gap-3">
       <header class="min-w-0">
         <SettingsSeparator.separator label={@section_title} />
-        <p :if={@operation == :import} class="mt-2 text-xs font-normal leading-5 opacity-70">
-          Restore selected data from a map export.
-        </p>
         <p :if={@operation == :export} class="mt-2 text-xs font-normal leading-5 opacity-70">
           Choose the content to include in a JSON backup.
         </p>
@@ -256,8 +280,18 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
               do: "File loaded. Review the data below before applying it.",
               else: "JSON files, including older map exports."
           }
+          notice={
+            if not @maintenance_enabled?,
+              do: "Enable Maintenance mode in Common settings to import map data."
+          }
         >
-          <.button type="button" data-import-map severity="warning" outlined={false}>
+          <.button
+            type="button"
+            data-import-map
+            severity="warning"
+            outlined={false}
+            disabled={not @maintenance_enabled? or @maintenance_busy?}
+          >
             <.icon name="hero-arrow-up-tray-solid" />
             <span>{if @pending_import, do: "Change file", else: "Import map"}</span>
           </.button>
@@ -364,6 +398,7 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
   attr :icon, :string, required: true
   attr :title, :string, required: true
   attr :description, :string, required: true
+  attr :notice, :string, default: nil
   attr :selected, :boolean, default: false
   slot :inner_block, required: true
 
@@ -395,6 +430,9 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
           {@title}
         </p>
         <p class="mt-0.5 text-xs font-normal leading-5 opacity-70">{@description}</p>
+        <p :if={@notice} role="alert" class="mt-0.5 text-xs font-normal leading-5 text-red-400">
+          {@notice}
+        </p>
       </div>
       {render_slot(@inner_block)}
     </div>

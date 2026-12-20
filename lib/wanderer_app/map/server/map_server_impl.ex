@@ -199,6 +199,7 @@ defmodule WandererApp.Map.Server.Impl do
           # Initialize zkb cache structure to prevent timing issues
           WandererApp.Cache.insert("map:#{map_id}:zkb:detailed_kills", %{}, ttl: :timer.hours(24))
 
+          WandererApp.Map.Maintenance.resumed(map_id)
           broadcast!(map_id, :map_server_started)
           @pubsub_client.broadcast!(WandererApp.PubSub, "maps", :map_server_started)
 
@@ -430,8 +431,13 @@ defmodule WandererApp.Map.Server.Impl do
     update_subscription_settings(map_id, subscription_settings)
   end
 
-  def handle_event({:options_updated, map_id, options}) do
-    update_options(map_id, options)
+  def handle_event({:options_updated, map_id, _options}) do
+    WandererApp.Map.Maintenance.with_operation(map_id, fn ->
+      with {:ok, map} <- WandererApp.MapRepo.get(map_id),
+           {:ok, options} <- WandererApp.MapRepo.options_to_form_data(map) do
+        update_options(map_id, options)
+      end
+    end)
   end
 
   def handle_event(:map_deleted) do
@@ -467,20 +473,24 @@ defmodule WandererApp.Map.Server.Impl do
   end
 
   def broadcast!(map_id, event, payload \\ nil) do
-    if can_broadcast?(map_id) do
-      @pubsub_client.broadcast!(WandererApp.PubSub, map_id, %{
-        event: event,
-        payload: payload
-      })
-    end
+    WandererApp.Map.Maintenance.runtime_write(map_id, fn ->
+      if can_broadcast?(map_id) do
+        @pubsub_client.broadcast!(WandererApp.PubSub, map_id, %{
+          event: event,
+          payload: payload,
+          generation: WandererApp.Map.Maintenance.generation(map_id)
+        })
+      end
+    end)
 
     :ok
   end
 
   # Ends a per-map loop (by not rescheduling it) once the map was stopped or restarted
   defp with_current_timer_gen(map_id, timer_gen, fun) do
-    if WandererApp.Cache.lookup!("map_#{map_id}:timer_gen") == timer_gen do
-      fun.()
+    if not WandererApp.Map.Maintenance.enabled?(map_id) and
+         WandererApp.Cache.lookup!("map_#{map_id}:timer_gen") == timer_gen do
+      WandererApp.Map.Maintenance.with_operation(map_id, fun)
     else
       :ok
     end
@@ -488,7 +498,8 @@ defmodule WandererApp.Map.Server.Impl do
 
   defp can_broadcast?(map_id),
     do:
-      not WandererApp.Cache.lookup!("map_#{map_id}:importing", false) and
+      WandererApp.Map.Maintenance.runtime_allowed?(map_id) and
+        not WandererApp.Cache.lookup!("map_#{map_id}:importing", false) and
         WandererApp.Cache.lookup!("map_#{map_id}:started", false)
 
   def get_update_map(update, attributes),
@@ -526,9 +537,9 @@ defmodule WandererApp.Map.Server.Impl do
          connections_eol_time: connections_eol_time,
          connections_start_time: connections_start_time
        }} ->
-        SystemsImpl.init_last_activity_cache(map_id, systems_last_activity)
-        ConnectionsImpl.init_eol_cache(map_id, connections_eol_time)
-        ConnectionsImpl.init_start_cache(map_id, connections_start_time)
+        SystemsImpl.init_last_activity_cache(map_id, systems_last_activity || %{})
+        ConnectionsImpl.init_eol_cache(map_id, connections_eol_time || %{})
+        ConnectionsImpl.init_start_cache(map_id, connections_start_time || %{})
 
       _ ->
         :ok

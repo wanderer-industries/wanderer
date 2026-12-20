@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import Mapper from './MapRoot';
+import { recordMapVisit } from '../maps/mapVisits';
 
 const LAST_VERSION_KEY = 'wandererLastVersion';
 const UI_LOADED_EVENT = 'ui_loaded';
@@ -7,6 +8,7 @@ const UI_LOADED_EVENT = 'ui_loaded';
 export default {
   _rootEl: null,
   _errorCount: 0,
+  _lastVisitedSlug: null as string | null,
 
   mounted() {
     // create react root element
@@ -30,6 +32,14 @@ export default {
 
   handleEventWrapper(event: string, handler: (payload: any) => void) {
     this.handleEvent(event, (body: any) => {
+      if (event === 'map_event' && body.type === 'init') {
+        const slug = body.body?.map_slug;
+        if (typeof slug === 'string' && slug !== this._lastVisitedSlug) {
+          recordMapVisit(this.el.dataset.userId, slug);
+          this._lastVisitedSlug = slug;
+        }
+      }
+
       handler(body);
     });
   },

@@ -153,7 +153,7 @@ defmodule WandererApp.ExternalEvents.DiscordDispatcher do
 
   @impl true
   def handle_cast({:dispatch_event, map_id, event}, state) do
-    do_dispatch(map_id, event)
+    if WandererApp.Map.Maintenance.event_current?(map_id, event), do: do_dispatch(map_id, event)
     {:noreply, state}
   end
 
@@ -291,13 +291,19 @@ defmodule WandererApp.ExternalEvents.DiscordDispatcher do
   defp load_and_cache(map_id) do
     case MapDiscordNotification.by_map(map_id) do
       {:ok, notification} when not is_nil(notification) ->
-        Cachex.put(@cache, map_id, notification)
+        WandererApp.Map.Maintenance.runtime_write(map_id, fn ->
+          Cachex.put(@cache, map_id, notification)
+        end)
+
         {:ok, notification}
 
       _ ->
         # Cache the negative result too, so busy unconfigured maps do not
         # hit the database on every killmail.
-        Cachex.put(@cache, map_id, :none)
+        WandererApp.Map.Maintenance.runtime_write(map_id, fn ->
+          Cachex.put(@cache, map_id, :none)
+        end)
+
         {:error, :not_configured}
     end
   end

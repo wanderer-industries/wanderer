@@ -6,6 +6,12 @@ defmodule WandererApp.Map.Server.AclsImpl do
   @pubsub_client Application.compile_env(:wanderer_app, :pubsub_client)
 
   def handle_map_acl_updated(map_id, added_acls, removed_acls) do
+    WandererApp.Map.Maintenance.with_operation(map_id, fn ->
+      do_handle_map_acl_updated(map_id, added_acls, removed_acls)
+    end)
+  end
+
+  defp do_handle_map_acl_updated(map_id, added_acls, removed_acls) do
     {:ok, map} =
       WandererApp.MapRepo.get(map_id,
         acls: [
@@ -77,7 +83,12 @@ defmodule WandererApp.Map.Server.AclsImpl do
   # Skip those: writing to their map cache would create partial entries that never
   # get cleaned up, and a map loads fresh ACLs when it starts anyway.
   def handle_acl_updated(map_id, acl_id) do
-    if map_started?(map_id), do: do_handle_acl_updated(map_id, acl_id), else: :ok
+    if map_started?(map_id),
+      do:
+        WandererApp.Map.Maintenance.with_operation(map_id, fn ->
+          do_handle_acl_updated(map_id, acl_id)
+        end),
+      else: :ok
   end
 
   defp do_handle_acl_updated(map_id, acl_id) do
@@ -105,7 +116,12 @@ defmodule WandererApp.Map.Server.AclsImpl do
   end
 
   def handle_acl_deleted(map_id, acl_id) do
-    if map_started?(map_id), do: do_handle_acl_deleted(map_id, acl_id), else: :ok
+    if map_started?(map_id),
+      do:
+        WandererApp.Map.Maintenance.with_operation(map_id, fn ->
+          do_handle_acl_deleted(map_id, acl_id)
+        end),
+      else: :ok
   end
 
   defp do_handle_acl_deleted(map_id, _acl_id) do

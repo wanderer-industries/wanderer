@@ -36,7 +36,11 @@ defmodule WandererApp.Map.Manager do
   end
 
   def start_map(map_id) when is_binary(map_id),
-    do: WandererApp.Queue.push_uniq(@maps_queue, map_id)
+    do:
+      if(WandererApp.Map.Maintenance.enabled?(map_id),
+        do: {:error, :maintenance},
+        else: WandererApp.Queue.push_uniq(@maps_queue, map_id)
+      )
 
   def stop_map(map_id) when is_binary(map_id) do
     with {:ok, started_maps} <- WandererApp.Cache.lookup("started_maps", []),
@@ -241,6 +245,12 @@ defmodule WandererApp.Map.Manager do
   end
 
   defp start_map_server(map_id) do
+    if not WandererApp.Map.Maintenance.enabled?(map_id) do
+      do_start_map_server(map_id)
+    end
+  end
+
+  defp do_start_map_server(map_id) do
     with {:ok, started_maps} <- WandererApp.Cache.lookup("started_maps", []),
          false <- Enum.member?(started_maps, map_id) do
       WandererApp.Cache.insert_or_update(

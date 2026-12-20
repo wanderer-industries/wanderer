@@ -211,14 +211,20 @@ defmodule WandererApp.Character.TrackerManager.Impl do
     state
   end
 
-  def update_track_settings(
-        %__MODULE__{} = state,
-        character_id,
-        %{
-          map_id: map_id,
-          track: track
-        } = track_settings
-      ) do
+  def update_track_settings(state, character_id, %{map_id: map_id} = settings) do
+    if WandererApp.Map.Maintenance.enabled?(map_id),
+      do: state,
+      else: do_update_track_settings(state, character_id, settings)
+  end
+
+  defp do_update_track_settings(
+         %__MODULE__{} = state,
+         character_id,
+         %{
+           map_id: map_id,
+           track: track
+         } = track_settings
+       ) do
     if track do
       Logger.debug(fn ->
         "[TrackerManager] Enabling tracking for character #{character_id} on map #{map_id}"
@@ -299,6 +305,18 @@ defmodule WandererApp.Character.TrackerManager.Impl do
 
   def register_consumer(state, character_ids, consumer_id, profile, monitor_pid)
       when is_list(character_ids) and profile in [:fast, :slow] do
+    case consumer_id do
+      {:map, map_id} ->
+        if WandererApp.Map.Maintenance.enabled?(map_id),
+          do: state,
+          else: do_register_consumer(state, character_ids, consumer_id, profile, monitor_pid)
+
+      _ ->
+        do_register_consumer(state, character_ids, consumer_id, profile, monitor_pid)
+    end
+  end
+
+  defp do_register_consumer(state, character_ids, consumer_id, profile, monitor_pid) do
     character_ids = MapSet.new(character_ids)
 
     previous_character_ids =
@@ -484,7 +502,8 @@ defmodule WandererApp.Character.TrackerManager.Impl do
     end
 
     untrack_queue
-    |> Task.async_stream(
+    |> WandererApp.Map.Maintenance.async_by(
+      fn {map_id, _character_id} -> map_id end,
       fn {map_id, character_id} ->
         Logger.debug(fn ->
           "[TrackerManager] Untracking character #{character_id} from map #{map_id} - " <>

@@ -28,6 +28,10 @@ defmodule WandererApp.Api.MapCharacterSettings do
              :updated_at
            ]}
 
+  changes do
+    change WandererApp.Api.Changes.RequireMapAvailable, on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_character_settings_v1")

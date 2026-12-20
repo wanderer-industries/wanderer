@@ -1,7 +1,7 @@
 defmodule WandererApp.Map.Operations.Transfer do
   @moduledoc """
-  Configurable, versioned map transfer. Imports commit database changes together,
-  then refresh the runtime map. Target identity and account credentials stay local.
+  Configurable, versioned map transfer. Imports commit database changes together while
+  maintenance keeps the runtime unloaded. Target identity and credentials stay local.
   """
 
   require Ash.Query
@@ -10,7 +10,6 @@ defmodule WandererApp.Map.Operations.Transfer do
   alias WandererApp.Api
   alias WandererApp.Map.Operations.Transfer.{Document, Options}
 
-  @ddrt Application.compile_env(:wanderer_app, :ddrt)
   @metadata ~w(custom_name description labels status tag temporary_name locked linked_sig_eve_id added_at)a
   @connection_fields ~w(type mass_status time_status ship_size_type wormhole_type locked count_of_passage custom_info)a
   @signature_fields ~w(eve_id name temporary_name description kind group type custom_info deleted linked_system_id)a
@@ -119,6 +118,12 @@ defmodule WandererApp.Map.Operations.Transfer do
   end
 
   def import(map_id, data, _user_id, character_id, opts \\ []) do
+    WandererApp.Map.Maintenance.with_import(map_id, fn ->
+      do_import(map_id, data, character_id, opts)
+    end)
+  end
+
+  defp do_import(map_id, data, character_id, opts) do
     with {:ok, document} <- Document.normalize(data) do
       options = Options.normalize(opts)
       selected = select_document(document, options)
@@ -170,10 +175,7 @@ defmodule WandererApp.Map.Operations.Transfer do
 
       case result do
         {:ok, stats} ->
-          case safely(fn -> refresh_runtime(map_id) end) do
-            {:error, _} -> {:error, :runtime_refresh_failed}
-            _ -> {:ok, stats}
-          end
+          {:ok, stats}
 
         error ->
           error
@@ -537,42 +539,5 @@ defmodule WandererApp.Map.Operations.Transfer do
     error ->
       Logger.error("Map transfer failed: #{Exception.message(error)}")
       {:error, :transfer_failed}
-  end
-
-  defp refresh_runtime(map_id) do
-    case WandererApp.Map.get_map(map_id) do
-      {:ok, cached} ->
-        map = Api.Map.by_id!(map_id)
-        systems = Api.MapSystem.read_visible_by_map!(%{map_id: map_id})
-        system_map = Map.new(systems, &{&1.solar_system_id, &1})
-
-        connections =
-          Api.MapConnection.read_by_map!(%{map_id: map_id})
-          |> Enum.filter(
-            &(Map.has_key?(system_map, &1.solar_system_source) and
-                Map.has_key?(system_map, &1.solar_system_target))
-          )
-          |> Map.new(&{"#{&1.solar_system_source}_#{&1.solar_system_target}", &1})
-
-        {:ok, options} = WandererApp.MapRepo.options_to_form_data(map)
-
-        update = %{
-          systems: system_map,
-          connections: connections,
-          hubs: map.hubs || [],
-          scope: map.scope,
-          scopes: map.scopes,
-          options: options
-        }
-
-        WandererApp.Map.update_map(map_id, update)
-        WandererApp.Map.Server.Impl.update_options(map_id, options)
-        @ddrt.delete(Map.keys(cached.systems), "rtree_#{map_id}")
-        WandererApp.Map.Server.SystemsImpl.init_map_systems(map_id, systems)
-        WandererApp.Map.Server.Impl.broadcast!(map_id, :load_map)
-
-      _ ->
-        :ok
-    end
   end
 end

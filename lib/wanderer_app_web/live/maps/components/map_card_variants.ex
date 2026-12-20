@@ -22,6 +22,17 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
     pochven: "Pochven"
   }
 
+  def maintenance_badge(assigns) do
+    ~H"""
+    <span
+      class="inline-flex items-center gap-1 rounded border border-orange-300/25 bg-orange-300/10 px-1.5 py-0.5 text-[10px] font-medium text-orange-200"
+      title="This map is paused for maintenance"
+    >
+      <.icon name="hero-wrench-solid" class="size-3 shrink-0" /> Maintenance
+    </span>
+    """
+  end
+
   attr :map, :any, required: true
   attr :current_user, :any, required: true
   attr :index, :integer, required: true
@@ -64,8 +75,10 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
             </div>
             <.acl_tags map={@map} current_user={@current_user} limit={5} wrap />
           </div>
+
           <div class="flex h-11 items-center justify-between border-t border-dashed border-orange-300/35 bg-orange-300/[0.04] px-3">
             <.active_count map={@map} />
+            <.maintenance_badge :if={Map.get(@map, :maintenance_enabled?, false)} />
             <.map_actions
               map={@map}
               current_user={@current_user}
@@ -113,6 +126,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
           />
         </div>
       </div>
+
       <div :if={not @mosaic and @scopes != []} class="absolute inset-0 flex">
         <div
           :for={scope <- @scopes}
@@ -130,6 +144,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
           />
         </div>
       </div>
+
       <div
         :if={@scopes == []}
         class="absolute inset-0 bg-gradient-to-br from-neutral-900 via-black to-neutral-950"
@@ -159,6 +174,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
       >
         {@map.name}
       </.link>
+
       <.link
         navigate={~p"/#{@map.slug}"}
         class={action_class(false, :open)}
@@ -206,6 +222,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
       >
         {acl.name}
       </button>
+
       <span
         :if={@hidden_count > 0}
         class="border border-neutral-700 bg-neutral-950/60 px-1.5 py-0.5 text-[11px] text-neutral-300"
@@ -293,6 +310,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
       >
         <.icon name="hero-user-group-solid" class="size-3.5" />
       </button>
+
       <button
         :if={WandererApp.Maps.can_edit?(@map, @current_user)}
         id={"#{@prefix}-audit-#{@map.slug}"}
@@ -306,6 +324,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
       >
         <.icon name="hero-key-solid" class="size-3.5" />
       </button>
+
       <button
         :if={WandererApp.Maps.can_edit?(@map, @current_user)}
         id={"#{@prefix}-settings-#{@map.slug}"}
@@ -319,6 +338,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
       >
         <.icon name="hero-cog-6-tooth-solid" class="size-3.5" />
       </button>
+
       <button
         :if={WandererApp.Maps.can_delete?(@map, @current_user)}
         id={"#{@prefix}-delete-#{@map.slug}"}

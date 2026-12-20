@@ -186,6 +186,7 @@ defmodule WandererAppWeb.Router do
 
   pipeline :api_map do
     plug WandererAppWeb.Plugs.CheckMapApiKey
+    plug WandererAppWeb.Plugs.CheckMapMaintenance
     plug WandererAppWeb.Plugs.CheckMapSubscription
     plug WandererAppWeb.Plugs.AssignMapOwner
   end
@@ -194,6 +195,7 @@ defmodule WandererAppWeb.Router do
     plug WandererAppWeb.Plugs.CheckApiDisabled
     plug WandererAppWeb.Plugs.CheckSseDisabled
     plug WandererAppWeb.Plugs.CheckMapApiKey
+    plug WandererAppWeb.Plugs.CheckMapMaintenance
     plug WandererAppWeb.Plugs.CheckMapSubscription
     plug WandererAppWeb.Plugs.AssignMapOwner
   end
@@ -240,6 +242,7 @@ defmodule WandererAppWeb.Router do
     plug WandererAppWeb.Plugs.CheckApiDisabled
     plug WandererAppWeb.Plugs.JsonApiPerformanceMonitor
     plug WandererAppWeb.Plugs.CheckJsonApiAuth
+    plug WandererAppWeb.Plugs.CheckMapMaintenance
     # Future: Add rate limiting, advanced permissions, etc.
   end
 

@@ -241,7 +241,25 @@ defmodule WandererAppWeb.Api.EventsController do
   end
 
   defp stream_events(conn, map_id, api_key, event_filter, event_format) do
+    if WandererApp.Map.Maintenance.runtime_allowed?(map_id),
+      do: do_stream_events(conn, map_id, api_key, event_filter, event_format),
+      else: close_for_maintenance(conn, map_id, api_key)
+  end
+
+  defp close_for_maintenance(conn, map_id, api_key) do
+    SseStreamManager.remove_client(map_id, api_key, self())
+
+    case chunk(conn, "event: maintenance\ndata: {\"enabled\":true}\n\n") do
+      {:ok, conn} -> conn
+      _ -> conn
+    end
+  end
+
+  defp do_stream_events(conn, map_id, api_key, event_filter, event_format) do
     receive do
+      :map_maintenance ->
+        close_for_maintenance(conn, map_id, api_key)
+
       {:sse_event, event_json} ->
         Logger.debug(fn ->
           "SSE received sse_event message: #{inspect(String.slice(inspect(event_json), 0, 200))}..."
@@ -411,6 +429,14 @@ defmodule WandererAppWeb.Api.EventsController do
   end
 
   defp send_event(conn, event, event_format) when is_map(event) do
+    map_id = conn.assigns[:map_id]
+
+    if is_binary(map_id) and not WandererApp.Map.Maintenance.runtime_allowed?(map_id),
+      do: conn,
+      else: do_send_event(conn, event, event_format)
+  end
+
+  defp do_send_event(conn, event, event_format) do
     event_type = Map.get(event, "type", Map.get(event, :type, "unknown"))
     event_id = Map.get(event, "id", Map.get(event, :id, "unknown"))
 

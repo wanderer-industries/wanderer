@@ -33,7 +33,7 @@ defmodule WandererAppWeb.MapActivityEventHandler do
         params,
         %{assigns: %{map_id: map_id, current_user: current_user}} = socket
       ) do
-    Task.async(fn ->
+    WandererApp.Map.Maintenance.async(map_id, fn ->
       try do
         # Extract days parameter (nil if not provided)
         days = Map.get(params, "days")

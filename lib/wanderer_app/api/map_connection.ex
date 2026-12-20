@@ -21,14 +21,15 @@ defmodule WandererApp.Api.MapConnection do
       authorize_if WandererApp.Api.Policies.MapScoped.create_map_matches_token()
     end
 
-    # Update/destroy use a FILTER check rather than a SimpleCheck.
-    # A SimpleCheck requiring original data disqualifies Ash's `:atomic` bulk
-    # strategy, which both breaks atomic updates (NoMatchingBulkStrategy) and
-    # forces the `:stream` destroy path, whose `Ash.Query.select([])` re-read
-    # returns pkey-only records that then fail Jason encoding.
+    # Filter-scoped authorization keeps foreign rows hidden (404). Maintenance
+    # uses a separate transaction guard, including primary-key-only bulk records.
     policy action_type([:update, :destroy]) do
       authorize_if WandererApp.Api.Policies.MapScoped.in_token_map([:map_id])
     end
+  end
+
+  changes do
+    change WandererApp.Api.Changes.RequireMapAvailable, on: [:create, :update, :destroy]
   end
 
   postgres do
@@ -167,6 +168,7 @@ defmodule WandererApp.Api.MapConnection do
 
     destroy :destroy do
       primary? true
+      require_atomic? false
     end
 
     read :read_by_map do

@@ -32,7 +32,7 @@ defmodule WandererApp.Map.ZkbDataFetcher do
       {:ok, started_maps_ids} = WandererApp.Cache.lookup("started_maps", [])
 
       started_maps_ids
-      |> Task.async_stream(
+      |> WandererApp.Map.Maintenance.async_maps(
         fn map_id ->
           try do
             # Always update kill counts

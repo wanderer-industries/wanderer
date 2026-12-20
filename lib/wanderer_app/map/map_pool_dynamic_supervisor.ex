@@ -21,6 +21,15 @@ defmodule WandererApp.Map.MapPoolDynamicSupervisor do
   end
 
   def start_map(map_id) do
+    if not WandererApp.Map.Maintenance.enabled?(map_id) or
+         WandererApp.Map.Maintenance.restarting?(map_id) do
+      do_start_map(map_id)
+    else
+      {:error, :maintenance}
+    end
+  end
+
+  defp do_start_map(map_id) do
     case Registry.lookup(@registry, WandererApp.Map.MapPool) do
       [] ->
         start_child([map_id], 0)

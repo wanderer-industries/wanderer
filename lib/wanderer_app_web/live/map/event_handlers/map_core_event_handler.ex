@@ -25,6 +25,22 @@ defmodule WandererAppWeb.MapCoreEventHandler do
   end
 
   def handle_server_event(
+        %{event: :maintenance, payload: %{enabled: enabled}},
+        socket
+      ) do
+    socket =
+      socket
+      |> assign(:maintenance_enabled?, enabled)
+      |> MapEventHandler.push_map_event("maintenance", %{enabled: enabled})
+
+    if enabled do
+      socket
+    else
+      handle_server_event(%{event: :load_map}, socket)
+    end
+  end
+
+  def handle_server_event(
         :refresh_permissions,
         %{assigns: %{current_user: current_user, map_slug: map_slug}} = socket
       ) do
@@ -190,7 +206,16 @@ defmodule WandererAppWeb.MapCoreEventHandler do
     else
     end
 
-    {:noreply, socket |> assign(:is_version_valid?, is_version_valid?)}
+    socket = assign(socket, :is_version_valid?, is_version_valid?)
+
+    socket =
+      if is_version_valid? and WandererApp.Map.Maintenance.enabled?(assigns[:map_id]) do
+        MapEventHandler.push_map_event(socket, "init", %{maintenance: %{enabled: true}})
+      else
+        socket
+      end
+
+    {:noreply, socket}
   end
 
   def handle_ui_event(
@@ -446,6 +471,12 @@ defmodule WandererAppWeb.MapCoreEventHandler do
   end
 
   defp maybe_start_map(map_id) do
+    if not WandererApp.Map.Maintenance.enabled?(map_id) do
+      do_maybe_start_map(map_id)
+    end
+  end
+
+  defp do_maybe_start_map(map_id) do
     {:ok, map_server_started} = WandererApp.Cache.lookup("map_#{map_id}:started", false)
 
     if map_server_started do
@@ -455,7 +486,37 @@ defmodule WandererAppWeb.MapCoreEventHandler do
     end
   end
 
-  defp init_map(
+  defp init_map(%{assigns: %{current_user: user}} = socket, %{id: map_id} = map) do
+    if WandererApp.Map.Maintenance.enabled?(map_id) do
+      permissions =
+        WandererApp.Permissions.get_map_permissions(
+          map.user_permissions,
+          map.owner_id,
+          Enum.map(user.characters, & &1.id)
+        )
+
+      if permissions.view_system do
+        Phoenix.PubSub.subscribe(WandererApp.PubSub, map_id)
+
+        socket
+        |> assign(
+          map_id: map_id,
+          user_permissions: permissions,
+          maintenance_enabled?: true,
+          page_title: map.name
+        )
+        |> MapEventHandler.push_map_event("init", %{maintenance: %{enabled: true}})
+        |> push_event("js-exec", %{to: "#map-loader", attr: "data-loaded"})
+      else
+        Process.send_after(self(), :no_permissions, 10)
+        socket
+      end
+    else
+      init_active_map(socket, map)
+    end
+  end
+
+  defp init_active_map(
          %{assigns: %{current_user: current_user, map_slug: map_slug}} = socket,
          %{
            id: map_id,
@@ -477,6 +538,7 @@ defmodule WandererAppWeb.MapCoreEventHandler do
       socket
       |> assign(
         map_id: map_id,
+        maintenance_enabled?: false,
         map_user_settings: init_data.map_user_settings,
         page_title: map_name,
         user_permissions: init_data.user_permissions,
@@ -791,6 +853,7 @@ defmodule WandererAppWeb.MapCoreEventHandler do
         |> Map.merge(map_data)
         |> Map.merge(%{
           map_slug: map_slug,
+          maintenance: %{enabled: false},
           main_character_eve_id: main_character_eve_id,
           following_character_eve_id: following_character_eve_id,
           is_subscription_active: is_subscription_active,

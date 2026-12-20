@@ -14,6 +14,7 @@ defmodule WandererApp.Map.MapTransferTest do
   alias WandererApp.Api.MapSystemSignature
   alias WandererApp.Api
   alias WandererApp.Map.Operations.Transfer
+  alias WandererApp.Map.Maintenance
   alias WandererApp.Map.Server
 
   @system_a 31_000_101
@@ -39,7 +40,7 @@ defmodule WandererApp.Map.MapTransferTest do
       assert length(document["signatures"]) == 1
 
       {:ok, stats} =
-        Transfer.import(target.map_id, document, target.user_id, target.character_id)
+        import_map(target.map_id, document, target.user_id, target.character_id)
 
       assert %{systems: 2, connections: 1, signatures: 1} = stats
 
@@ -76,12 +77,12 @@ defmodule WandererApp.Map.MapTransferTest do
       {:ok, document} = Transfer.export(source.map_id)
 
       {:ok, _first} =
-        Transfer.import(target.map_id, document, target.user_id, target.character_id)
+        import_map(target.map_id, document, target.user_id, target.character_id)
 
       assert wait_for_system_on_map(target.map_id, @system_a)
 
       {:ok, second} =
-        Transfer.import(target.map_id, document, target.user_id, target.character_id)
+        import_map(target.map_id, document, target.user_id, target.character_id)
 
       # the counts are the only feedback anyone gets about an import being safe to re-run, so a
       # no-op has to report zeroes rather than the size of the document
@@ -98,7 +99,7 @@ defmodule WandererApp.Map.MapTransferTest do
       seed_source_map(source)
 
       {:ok, document} = Transfer.export(source.map_id)
-      {:ok, _} = Transfer.import(target.map_id, document, target.user_id, target.character_id)
+      {:ok, _} = import_map(target.map_id, document, target.user_id, target.character_id)
 
       assert wait_for_system_on_map(target.map_id, @system_a)
 
@@ -107,7 +108,7 @@ defmodule WandererApp.Map.MapTransferTest do
       refute system_visible?(target.map_id, @system_a)
 
       {:ok, stats} =
-        Transfer.import(target.map_id, document, target.user_id, target.character_id)
+        import_map(target.map_id, document, target.user_id, target.character_id)
 
       # deletion leaves the row behind with visible: false, so counting rows rather than systems
       # on the map used to treat this one as already present - it came back stripped
@@ -133,9 +134,9 @@ defmodule WandererApp.Map.MapTransferTest do
       %{map_id: map_id, user_id: user_id, character_id: character_id} = start_test_map()
 
       assert {:error, {:unsupported_version, 99}} =
-               Transfer.import(map_id, %{"version" => 99}, user_id, character_id)
+               import_map(map_id, %{"version" => 99}, user_id, character_id)
 
-      assert {:error, :invalid_document} = Transfer.import(map_id, %{}, user_id, character_id)
+      assert {:error, :invalid_document} = import_map(map_id, %{}, user_id, character_id)
 
       cleanup_test_data(map_id)
     end
@@ -177,7 +178,7 @@ defmodule WandererApp.Map.MapTransferTest do
       refute Map.has_key?(exported_connection, "start_time")
       refute Map.has_key?(exported_connection, "eol_time")
 
-      {:ok, _} = Transfer.import(target.map_id, document, target.user_id, target.character_id)
+      {:ok, _} = import_map(target.map_id, document, target.user_id, target.character_id)
       [target_connection] = Api.MapConnection.read_by_map!(%{map_id: target.map_id})
       assert target_connection.time_status == 1
 
@@ -209,7 +210,7 @@ defmodule WandererApp.Map.MapTransferTest do
       legacy_document = Map.put(document, "connections", [legacy_connection])
 
       assert {:ok, %{connections: 1}} =
-               Transfer.import(
+               import_map(
                  target.map_id,
                  legacy_document,
                  target.user_id,
@@ -291,7 +292,7 @@ defmodule WandererApp.Map.MapTransferTest do
                false
 
       assert {:ok, %{systems: 2, comments: 1, structures: 1, hubs: 2, default_settings: 1}} =
-               Transfer.import(target.map_id, document, target.user_id, target.character_id)
+               import_map(target.map_id, document, target.user_id, target.character_id)
 
       target_map = Api.Map.by_id!(target.map_id)
       assert target_map.name == original_target.name
@@ -337,7 +338,7 @@ defmodule WandererApp.Map.MapTransferTest do
       assert map_state.map_opts[:show_temp_system_name]
 
       assert {:ok, stats} =
-               Transfer.import(target.map_id, document, target.user_id, target.character_id,
+               import_map(target.map_id, document, target.user_id, target.character_id,
                  overwrite_existing: true
                )
 
@@ -357,7 +358,7 @@ defmodule WandererApp.Map.MapTransferTest do
         |> Map.update!("signatures", fn [signature] -> [Map.put(signature, "deleted", true)] end)
 
       assert {:ok, %{comments: 1, structures: 1, connections: 1, signatures: 1}} =
-               Transfer.import(target.map_id, edited, target.user_id, target.character_id,
+               import_map(target.map_id, edited, target.user_id, target.character_id,
                  overwrite_existing: true
                )
 
@@ -396,7 +397,7 @@ defmodule WandererApp.Map.MapTransferTest do
       {:ok, all} = Transfer.export(source.map_id)
 
       assert {:ok, %{systems: 1, signatures: 0, connections: 0}} =
-               Transfer.import(target.map_id, all, target.user_id, target.character_id,
+               import_map(target.map_id, all, target.user_id, target.character_id,
                  system_visibility: "invisible",
                  include_system_metadata: false,
                  include_map_settings: false,
@@ -415,7 +416,7 @@ defmodule WandererApp.Map.MapTransferTest do
       target = start_test_map()
       seed_source_map(source)
       {:ok, document} = Transfer.export(source.map_id)
-      {:ok, _} = Transfer.import(target.map_id, document, target.user_id, target.character_id)
+      {:ok, _} = import_map(target.map_id, document, target.user_id, target.character_id)
 
       document =
         Map.update!(document, "systems", fn systems ->
@@ -430,7 +431,7 @@ defmodule WandererApp.Map.MapTransferTest do
           )
         end)
 
-      {:ok, _} = Transfer.import(target.map_id, document, target.user_id, target.character_id)
+      {:ok, _} = import_map(target.map_id, document, target.user_id, target.character_id)
 
       {:ok, before} =
         WandererApp.MapSystemRepo.get_by_map_and_solar_system_id(target.map_id, @system_a)
@@ -438,7 +439,7 @@ defmodule WandererApp.Map.MapTransferTest do
       assert before.custom_name == "Home"
 
       {:ok, stats} =
-        Transfer.import(target.map_id, document, target.user_id, target.character_id,
+        import_map(target.map_id, document, target.user_id, target.character_id,
           overwrite_existing: true
         )
 
@@ -466,7 +467,7 @@ defmodule WandererApp.Map.MapTransferTest do
 
       ExUnit.CaptureLog.capture_log(fn ->
         assert {:error, :transfer_failed} =
-                 Transfer.import(target.map_id, document, target.user_id, target.character_id)
+                 import_map(target.map_id, document, target.user_id, target.character_id)
       end)
 
       assert Api.MapSystem.read_all_by_map!(%{map_id: target.map_id}) == []
@@ -490,10 +491,10 @@ defmodule WandererApp.Map.MapTransferTest do
       }
 
       assert {:ok, %{systems: 1, hubs: 1}} =
-               Transfer.import(target.map_id, legacy, target.user_id, target.character_id)
+               import_map(target.map_id, legacy, target.user_id, target.character_id)
 
       assert {:ok, %{systems: 0}} =
-               Transfer.import(
+               import_map(
                  target.map_id,
                  Map.put(legacy, "version", 1),
                  target.user_id,
@@ -556,7 +557,7 @@ defmodule WandererApp.Map.MapTransferTest do
             }
           ] do
         assert {:ok, %{hubs: 0}} =
-                 Transfer.import(target.map_id, document, target.user_id, target.character_id,
+                 import_map(target.map_id, document, target.user_id, target.character_id,
                    overwrite_existing: true
                  )
 
@@ -565,6 +566,15 @@ defmodule WandererApp.Map.MapTransferTest do
 
       cleanup_test_data(target.map_id)
     end
+  end
+
+  defp import_map(map_id, document, user_id, character_id, opts \\ []) do
+    :ok = Maintenance.enable(map_id)
+    result = Transfer.import(map_id, document, user_id, character_id, opts)
+    :ok = Maintenance.disable(map_id)
+    :ok = wait_for_map_started(map_id)
+    refute Maintenance.enabled?(map_id)
+    result
   end
 
   defp seed_source_map(%{map_id: map_id, user_id: user_id, character_id: character_id}) do

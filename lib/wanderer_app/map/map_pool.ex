@@ -497,9 +497,23 @@ defmodule WandererApp.Map.MapPool do
   # This extracts the common map initialization logic used in both
   # synchronous (do_start_map) and asynchronous ({:init_map, map_id}) paths
   defp do_initialize_map_server(map_id) do
-    map_id
-    |> WandererApp.Map.get_map_state!()
-    |> Server.Impl.start_map()
+    load = fn ->
+      map_id |> WandererApp.Map.get_map_state!() |> Server.Impl.start_map()
+    end
+
+    result =
+      if WandererApp.Map.Maintenance.restarting?(map_id),
+        do: WandererApp.Map.Maintenance.with_runtime(map_id, load),
+        else: WandererApp.Map.Maintenance.with_operation(map_id, load)
+
+    case result do
+      :ok -> :ok
+      _ -> raise "Map initialization did not complete"
+    end
+  rescue
+    error ->
+      WandererApp.Map.Maintenance.resume_failed(map_id)
+      reraise error, __STACKTRACE__
   end
 
   # Helper function to unregister a map from all tracking
@@ -569,7 +583,7 @@ defmodule WandererApp.Map.MapPool do
 
       # Backup individual map states to database
       map_ids
-      |> Task.async_stream(
+      |> WandererApp.Map.Maintenance.async_maps(
         fn map_id ->
           {:ok, _map_state} = Server.Impl.save_map_state(map_id)
         end,
@@ -595,7 +609,7 @@ defmodule WandererApp.Map.MapPool do
 
     try do
       map_ids
-      |> Task.async_stream(
+      |> WandererApp.Map.Maintenance.async_maps(
         fn map_id ->
           Server.Impl.cleanup_systems(map_id)
         end,
@@ -621,7 +635,7 @@ defmodule WandererApp.Map.MapPool do
 
     try do
       map_ids
-      |> Task.async_stream(
+      |> WandererApp.Map.Maintenance.async_maps(
         fn map_id ->
           Server.Impl.cleanup_connections(map_id)
         end,
@@ -647,7 +661,7 @@ defmodule WandererApp.Map.MapPool do
 
     try do
       map_ids
-      |> Task.async_stream(
+      |> WandererApp.Map.Maintenance.async_maps(
         fn map_id ->
           Server.Impl.cleanup_characters(map_id)
         end,

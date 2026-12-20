@@ -6,6 +6,10 @@ defmodule WandererApp.Api.MapPing do
     data_layer: AshPostgres.DataLayer,
     primary_read_warning?: false
 
+  changes do
+    change WandererApp.Api.Changes.RequireMapAvailable, on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_pings_v1")

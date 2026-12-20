@@ -41,7 +41,7 @@ defmodule WandererApp.ExternalEvents.Event do
           timestamp: DateTime.t()
         }
 
-  defstruct [:id, :map_id, :type, :payload, :timestamp]
+  defstruct [:id, :map_id, :type, :payload, :timestamp, :generation]
 
   # Define allowlisted fields for different struct types
   @system_fields [
@@ -124,6 +124,7 @@ defmodule WandererApp.ExternalEvents.Event do
       %__MODULE__{
         id: Ecto.ULID.generate(System.system_time(:millisecond)),
         map_id: map_id,
+        generation: WandererApp.Map.Maintenance.generation(map_id),
         type: event_type,
         payload: payload,
         timestamp: DateTime.utc_now()

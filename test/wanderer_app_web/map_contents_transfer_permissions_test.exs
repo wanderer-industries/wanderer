@@ -28,10 +28,11 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
 
     {:ok, socket} =
       MapContentsTransfer.update(
-        %{id: "map-transfer-test", map_slug: map.slug, current_user: user},
+        %{id: "map-transfer-test", map_id: map.id, map_slug: map.slug, current_user: user},
         socket
       )
 
+    on_exit(fn -> Cachex.del(:map_maintenance_cache, map.id) end)
     %{socket: socket, member: member, map: map, user: user, character: character}
   end
 
@@ -77,6 +78,47 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     end
   end
 
+  test "only a map administrator may toggle maintenance", context do
+    {:ok, member} = WandererApp.Api.AccessListMember.update_role(context.member, %{role: :member})
+
+    socket =
+      Phoenix.Component.assign(
+        %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}},
+        %{
+          map_slug: context.map.slug,
+          current_user: context.user
+        }
+      )
+
+    assert {:noreply, _} =
+             WandererAppWeb.MapsLive.handle_event(
+               "toggle-maintenance",
+               %{"enabled" => "true"},
+               socket
+             )
+
+    refute WandererApp.Map.Maintenance.enabled?(context.map.id)
+    {:ok, _} = WandererApp.Api.AccessListMember.update_role(member, %{role: :admin})
+
+    assert {:noreply, enabled} =
+             WandererAppWeb.MapsLive.handle_event(
+               "toggle-maintenance",
+               %{"enabled" => "true"},
+               socket
+             )
+
+    assert enabled.assigns.maintenance_enabled?
+  end
+
+  test "a valid file cannot be confirmed outside maintenance", context do
+    {:noreply, loaded} =
+      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, context.socket)
+
+    {:noreply, blocked} = MapContentsTransfer.handle_event("confirm-import", %{}, loaded)
+    assert blocked.assigns.error =~ "Enable Maintenance mode"
+    refute_received {:start_map_import, _, _, _, _, _, _}
+  end
+
   test "admin can export and preview a contents file", %{socket: socket} do
     assert {:noreply, exported} = MapContentsTransfer.handle_event("export-map", %{}, socket)
     assert exported.assigns.error == nil
@@ -103,14 +145,30 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert denied.assigns.pending_import == nil
   end
 
-  test "admin can confirm an import from settings without opening the mapper", %{socket: socket} do
+  test "admin can confirm an import from settings without opening the mapper", %{
+    socket: socket,
+    map: map
+  } do
+    assert :ok = WandererApp.Map.Maintenance.enable(map.id)
+
     {:noreply, socket} =
       MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, socket)
 
     assert {:noreply, imported} = MapContentsTransfer.handle_event("confirm-import", %{}, socket)
     assert imported.assigns.error == nil
-    assert imported.assigns.pending_import == nil
-    assert imported.assigns.message == "The selected data is already present. Nothing changed."
+    assert imported.assigns.pending_import != nil
+    assert imported.assigns.message == "Importing map data..."
+    assert_receive {:start_map_import, "map-transfer-test", map_id, @document, _, _, _}
+    assert map_id == map.id
+
+    assert {:ok, finished} =
+             MapContentsTransfer.update(
+               %{import_result: {map.id, {:ok, %{systems: 0}}}},
+               imported
+             )
+
+    assert finished.assigns.pending_import == nil
+    assert finished.assigns.message == "The selected data is already present. Nothing changed."
   end
 
   test "admin receives a validation error for a settings file", %{socket: socket} do
@@ -231,6 +289,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     render = fn socket ->
       Phoenix.LiveViewTest.render_component(MapContentsTransfer,
         id: "import-state-test",
+        map_id: context.map.id,
         map_slug: context.map.slug,
         current_user: context.user,
         operation: :import,
@@ -262,6 +321,9 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     {:noreply, loaded} =
       MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, context.socket)
 
+    still_locked = render.(loaded)
+    assert length(Floki.find(still_locked, "button[phx-click=confirm-import][disabled]")) == 1
+    assert :ok = WandererApp.Map.Maintenance.enable(context.map.id)
     ready = render.(loaded)
     assert Floki.find(ready, "fieldset[disabled]") == []
     assert Floki.find(ready, "button[phx-click=confirm-import][disabled]") == []
@@ -323,8 +385,14 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
 
     assert invalid.assigns.import_filename == nil
 
+    assert :ok = WandererApp.Map.Maintenance.enable(context.map.id)
     {:noreply, imported} = MapContentsTransfer.handle_event("confirm-import", %{}, loaded)
     assert imported.assigns.error == nil
-    assert imported.assigns.import_filename == nil
+    assert imported.assigns.import_filename == filename
+
+    assert {:ok, finished} =
+             MapContentsTransfer.update(%{import_result: {context.map.id, {:ok, %{}}}}, imported)
+
+    assert finished.assigns.import_filename == nil
   end
 end
