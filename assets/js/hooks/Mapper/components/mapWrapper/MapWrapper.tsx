@@ -27,11 +27,11 @@ import {
 import { SystemPingDialog } from '@/hooks/Mapper/components/mapInterface/components/SystemPingDialog';
 import { useCommonMapEventProcessor } from '@/hooks/Mapper/components/mapWrapper/hooks/useCommonMapEventProcessor.ts';
 import { MINIMAP_PLACEMENT_MAP } from '@/hooks/Mapper/constants.ts';
-import { MiniMapPlacement } from '@/hooks/Mapper/mapRootProvider/types.ts';
+import { MiniMapPlacement, ZoomBarPlacement } from '@/hooks/Mapper/mapRootProvider/types.ts';
 import { PingType } from '@/hooks/Mapper/types/ping.ts';
 import type { PanelPosition } from '@reactflow/core';
 import { useHotkey } from '../../hooks/useHotkey';
-import { MINI_MAP_PLACEMENT_OFFSETS } from './constants.ts';
+import { getMinimapStyle, getZoomBarStyle } from './constants.ts';
 import {
   JumpPlannerField,
   JumpPlannerInitialSystem,
@@ -68,6 +68,7 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
     isSoftBackground,
     theme,
     minimapPlacement,
+    zoomBarPlacement,
   } = interfaceSettings;
 
   const { deleteSystems } = useDeleteSystems();
@@ -269,21 +270,29 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
     outCommand({ type: OutCommand.loadSignatures, data: {} });
   }, [isShowUnsplashedSignatures, systems]);
 
-  const { showMinimap, minimapPosition, minimapClasses } = useMemo(() => {
+  const { showMinimap, minimapPosition } = useMemo(() => {
     const rawPlacement = minimapPlacement == null ? MiniMapPlacement.rightBottom : minimapPlacement;
 
     if (rawPlacement === MiniMapPlacement.hide) {
-      return { minimapPosition: undefined, showMinimap: false, minimapClasses: '' };
+      return { minimapPosition: undefined, showMinimap: false };
     }
-
-    const mmClasses = MINI_MAP_PLACEMENT_OFFSETS[rawPlacement];
 
     return {
       minimapPosition: MINIMAP_PLACEMENT_MAP[rawPlacement] as PanelPosition,
       showMinimap: true,
-      minimapClasses: isShowMenu ? mmClasses.default : mmClasses.withLeftMenu,
     };
-  }, [minimapPlacement, isShowMenu]);
+  }, [minimapPlacement]);
+
+  const activeMinimapPlacement = minimapPlacement ?? MiniMapPlacement.rightBottom;
+  const activeZoomBarPlacement = zoomBarPlacement ?? ZoomBarPlacement.rightBottom;
+  const minimapStyle = useMemo(
+    () => getMinimapStyle(activeMinimapPlacement, isShowMenu),
+    [activeMinimapPlacement, isShowMenu],
+  );
+  const zoomBarStyle = useMemo(
+    () => getZoomBarStyle(activeZoomBarPlacement, activeMinimapPlacement, isShowMenu, showMinimap),
+    [activeMinimapPlacement, activeZoomBarPlacement, isShowMenu, showMinimap],
+  );
 
   return (
     <>
@@ -295,7 +304,8 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
         onSystemContextMenu={handleSystemContextMenu}
         onSelectionContextMenu={handleSystemMultipleContext}
         onChangeViewport={handleChangeViewport}
-        minimapClasses={minimapClasses}
+        minimapStyle={minimapStyle}
+        zoomControlStyle={zoomBarStyle}
         isShowMinimap={showMinimap}
         showKSpaceBG={isShowKSpace}
         isThickConnections={isThickConnections}

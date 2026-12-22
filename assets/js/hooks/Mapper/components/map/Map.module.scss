@@ -1,11 +1,45 @@
 .MapRoot {
   width: 100%;
   height: 100%;
+  position: relative;
 
-  background-color: var(--rf-bg-color, #0C0A09);
+  background-color: var(--rf-bg-color, #0c0a09);
 
   &.BackgroundAlternateColor {
     background-color: var(--rf-soft-bg-color, #171717);
     --rf-node-bg-color: var(--rf-node-soft-bg-color, #202020);
   }
+}
+
+.ZoomControl {
+  position: absolute;
+  z-index: 10;
+  margin: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 200px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid rgb(120 113 108 / 70%);
+  border-radius: 6px;
+  background: rgb(28 25 23 / 90%);
+  color: #e7e5e4;
+  pointer-events: auto;
+}
+
+.ZoomValue {
+  min-width: 42px;
+  font-size: 12px;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ZoomSlider {
+  flex: 1;
+  min-width: 0;
+  accent-color: #fd9741;
+  cursor: pointer;
 }

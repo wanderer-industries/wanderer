@@ -4,6 +4,7 @@ import {
   DotlanBehavior,
   MiniMapPlacement,
   PingsPlacement,
+  ZoomBarPlacement,
 } from '@/hooks/Mapper/mapRootProvider/types.ts';
 import { SettingsListItem, UserSettingsRemoteProps } from './types.ts';
 
@@ -199,6 +200,21 @@ export const MINI_MAP_PLACEMENT: SettingsListItem = {
   label: 'Minimap Placement',
   type: 'dropdown',
   options: MINI_MAP_PLACEMENT_OPTIONS,
+};
+
+export const ZOOM_BAR_PLACEMENT_OPTIONS = [
+  { label: 'Right Bottom', value: ZoomBarPlacement.rightBottom },
+  { label: 'Left Bottom', value: ZoomBarPlacement.leftBottom },
+  { label: 'Right Top', value: ZoomBarPlacement.rightTop },
+  { label: 'Left Top', value: ZoomBarPlacement.leftTop },
+  { label: 'Hide', value: ZoomBarPlacement.hide },
+];
+
+export const ZOOM_BAR_PLACEMENT: SettingsListItem = {
+  prop: InterfaceStoredSettingsProps.zoomBarPlacement,
+  label: 'Zoom bar placement',
+  type: 'dropdown',
+  options: ZOOM_BAR_PLACEMENT_OPTIONS,
 };
 
 export const PINGS_PLACEMENT_OPTIONS = [
