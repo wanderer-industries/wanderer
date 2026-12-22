@@ -55,12 +55,47 @@ defmodule WandererApp.Map.MapTransferTest do
       assert system.temporary_name == "HS-1"
       assert system.position_x == 120
       assert system.position_y == 240
+      assert system.linked_sig_eve_id == "ABC-123"
 
       {:ok, connections} = WandererApp.MapConnectionRepo.get_by_map(target.map_id)
       assert length(connections) == 1
 
       {:ok, signatures} = MapSystemSignature.by_system_id(system.id)
-      assert [%{eve_id: "ABC-123", name: "Wormhole"}] = signatures
+      assert [%{eve_id: "ABC-123", name: "Wormhole", linked_system_id: @system_b}] = signatures
+
+      cleanup_test_data(source.map_id)
+      cleanup_test_data(target.map_id)
+    end
+
+    test "without signatures, no system comes out linked to a signature the target never gets" do
+      source = start_test_map()
+      target = start_test_map()
+
+      seed_source_map(source)
+
+      {:ok, document} = Transfer.export(source.map_id, include_signatures: false)
+
+      assert document["signatures"] == []
+      refute Enum.any?(document["systems"], &Map.has_key?(&1, "linked_sig_eve_id"))
+
+      # a document exported with signatures, imported without them, must not carry the link
+      # over either
+      {:ok, full_document} = Transfer.export(source.map_id)
+
+      {:ok, stats} =
+        Transfer.import(target.map_id, full_document, target.user_id, target.character_id,
+          include_signatures: false
+        )
+
+      assert stats.signatures == 0
+
+      assert wait_for_system_on_map(target.map_id, @system_a)
+
+      {:ok, system} =
+        WandererApp.MapSystemRepo.get_by_map_and_solar_system_id(target.map_id, @system_a)
+
+      assert system.linked_sig_eve_id in [nil, ""]
+      assert {:ok, []} = MapSystemSignature.by_system_id(system.id)
 
       cleanup_test_data(source.map_id)
       cleanup_test_data(target.map_id)
@@ -182,6 +217,11 @@ defmodule WandererApp.Map.MapTransferTest do
         }
       )
 
+    Server.update_system_linked_sig_eve_id(map_id, %{
+      solar_system_id: @system_a,
+      linked_sig_eve_id: "ABC-123"
+    })
+
     {:ok, system} = WandererApp.MapSystemRepo.get_by_map_and_solar_system_id(map_id, @system_a)
 
     {:ok, _} =
@@ -191,7 +231,8 @@ defmodule WandererApp.Map.MapTransferTest do
         character_eve_id: "90000001",
         name: "Wormhole",
         kind: "cosmic_signature",
-        group: "Wormhole"
+        group: "Wormhole",
+        linked_system_id: @system_b
       })
 
     :ok
