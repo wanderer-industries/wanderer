@@ -192,22 +192,35 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
     setOpenAddSystem(coordinates);
   }, []);
 
-  const handleSubmitAddSystem: SearchOnSubmitCallback = useCallback(
-    async item => {
-      if (ref.current.systems.some(x => parseInt(x.id) === item.value)) {
+  const handleSubmitAddSystemById = useCallback(
+    async (solarSystemId: number) => {
+      if (ref.current.systems.some(x => parseInt(x.id) === solarSystemId)) {
         emitMapEvent({
           name: Commands.centerSystem,
-          data: item.value.toString(),
+          data: solarSystemId.toString(),
         });
         return;
       }
 
       await outCommand({
         type: OutCommand.manualAddSystem,
-        data: { coordinates: openAddSystem, solar_system_id: item.value },
+        data: { coordinates: openAddSystem, solar_system_id: solarSystemId },
       });
     },
     [openAddSystem, outCommand],
+  );
+
+  const handleSubmitAddSystem: SearchOnSubmitCallback = useCallback(
+    item => handleSubmitAddSystemById(item.value),
+    [handleSubmitAddSystemById],
+  );
+
+  const handleAddCharacterSystem = useCallback(
+    async (solarSystemId: number) => {
+      await handleSubmitAddSystemById(solarSystemId);
+      setOpenAddSystem(null);
+    },
+    [handleSubmitAddSystemById],
   );
 
   const handleOpenSettings = useCallback(() => {
@@ -333,6 +346,7 @@ export const MapWrapper = ({ onShowJumpPlanner }: MapWrapperProps) => {
         visible={!!openAddSystem}
         setVisible={() => setOpenAddSystem(null)}
         onSubmit={handleSubmitAddSystem}
+        onAddCharacterSystem={handleAddCharacterSystem}
       />
 
       <Connections selectedConnection={selectedConnection} onHide={() => setSelectedConnection(null)} />
