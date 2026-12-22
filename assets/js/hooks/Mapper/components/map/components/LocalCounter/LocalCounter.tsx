@@ -13,6 +13,7 @@ interface LocalCounterProps {
   localCounterCharacters: Array<CharItemProps>;
   hasUserCharacters: boolean;
   showIcon?: boolean;
+  showSingleCharacterName?: boolean;
   disableInteractive?: boolean;
   className?: string;
   contentClassName?: string;
@@ -24,6 +25,7 @@ export const LocalCounter = ({
   localCounterCharacters,
   hasUserCharacters,
   showIcon = true,
+  showSingleCharacterName = true,
   disableInteractive,
 }: LocalCounterProps) => {
   const {
@@ -78,7 +80,11 @@ export const LocalCounter = ({
             )}
           >
             {showIcon && <i className="pi pi-users" />}
-            <span>{localCounterCharacters.length}</span>
+            <span>
+              {showSingleCharacterName && localCounterCharacters.length === 1
+                ? localCounterCharacters[0].name
+                : localCounterCharacters.length}
+            </span>
           </div>
         </div>
       </WdTooltipWrapper>

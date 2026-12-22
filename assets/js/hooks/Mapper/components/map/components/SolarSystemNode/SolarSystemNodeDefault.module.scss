@@ -16,6 +16,10 @@
   width: var(--rf-node-width, 130px);
   height: var(--rf-node-height, 34px);
 
+  &.hasNamedCharacterRow {
+    height: calc(var(--rf-node-height, 34px) + 16px);
+  }
+
   font-family: var(--rf-node-font-family, inherit) !important;
   font-weight: var(--rf-node-font-weight, inherit) !important;
 
@@ -318,6 +322,14 @@
     position: relative;
     line-height: 1;
   }
+}
+
+.NamedCharacterRow {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 11px;
+  min-width: 0;
 }
 
 .StatusIcons {
