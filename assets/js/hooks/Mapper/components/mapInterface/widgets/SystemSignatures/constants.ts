@@ -10,11 +10,13 @@ import {
   SignatureGroupDE,
   SignatureGroupENG,
   SignatureGroupFR,
+  SignatureGroupKO,
   SignatureGroupRU,
   SignatureKind,
   SignatureKindDE,
   SignatureKindENG,
   SignatureKindFR,
+  SignatureKindKO,
   SignatureKindRU,
 } from '@/hooks/Mapper/types';
 
@@ -86,6 +88,15 @@ export const LANGUAGE_GROUP_MAPPINGS = {
     [SignatureGroupDE.CombatSite]: SignatureGroup.CombatSite,
     [SignatureGroupDE.Wormhole]: SignatureGroup.Wormhole,
     [SignatureGroupDE.CosmicSignature]: SignatureGroup.CosmicSignature,
+  },
+  KO: {
+    [SignatureGroupKO.GasSite]: SignatureGroup.GasSite,
+    [SignatureGroupKO.RelicSite]: SignatureGroup.RelicSite,
+    [SignatureGroupKO.DataSite]: SignatureGroup.DataSite,
+    [SignatureGroupKO.OreSite]: SignatureGroup.OreSite,
+    [SignatureGroupKO.CombatSite]: SignatureGroup.CombatSite,
+    [SignatureGroupKO.Wormhole]: SignatureGroup.Wormhole,
+    [SignatureGroupKO.CosmicSignature]: SignatureGroup.CosmicSignature,
   },
 };
 
@@ -263,6 +274,15 @@ export const LANGUAGE_TYPE_MAPPINGS = {
     [SignatureKindDE.Deployable]: SignatureKind.Deployable,
     [SignatureKindDE.Drone]: SignatureKind.Drone,
     [SignatureKindDE.Starbase]: SignatureKind.Starbase,
+  },
+  KO: {
+    [SignatureKindKO.CosmicSignature]: SignatureKind.CosmicSignature,
+    [SignatureKindKO.CosmicAnomaly]: SignatureKind.CosmicAnomaly,
+    [SignatureKindKO.Structure]: SignatureKind.Structure,
+    [SignatureKindKO.Ship]: SignatureKind.Ship,
+    [SignatureKindKO.Deployable]: SignatureKind.Deployable,
+    [SignatureKindKO.Drone]: SignatureKind.Drone,
+    [SignatureKindKO.Starbase]: SignatureKind.Starbase,
   },
 };
 
