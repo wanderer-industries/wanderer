@@ -497,23 +497,28 @@ defmodule WandererApp.Map.MapPool do
   # This extracts the common map initialization logic used in both
   # synchronous (do_start_map) and asynchronous ({:init_map, map_id}) paths
   defp do_initialize_map_server(map_id) do
-    load = fn ->
-      map_id |> WandererApp.Map.get_map_state!() |> Server.Impl.start_map()
-    end
+    WandererApp.Map.Maintenance.handoff_restart(map_id, self())
+    generation = WandererApp.Map.Maintenance.generation(map_id)
 
-    result =
-      if WandererApp.Map.Maintenance.restarting?(map_id),
-        do: WandererApp.Map.Maintenance.with_runtime(map_id, load),
-        else: WandererApp.Map.Maintenance.with_operation(map_id, load)
+    try do
+      load = fn ->
+        map_id |> WandererApp.Map.get_map_state!() |> Server.Impl.start_map()
+      end
 
-    case result do
-      :ok -> :ok
-      _ -> raise "Map initialization did not complete"
+      result =
+        if WandererApp.Map.Maintenance.restarting?(map_id),
+          do: WandererApp.Map.Maintenance.with_runtime(map_id, load),
+          else: WandererApp.Map.Maintenance.with_operation(map_id, load)
+
+      case result do
+        :ok -> :ok
+        _ -> raise "Map initialization did not complete"
+      end
+    rescue
+      error ->
+        WandererApp.Map.Maintenance.resume_failed(map_id, generation)
+        reraise error, __STACKTRACE__
     end
-  rescue
-    error ->
-      WandererApp.Map.Maintenance.resume_failed(map_id)
-      reraise error, __STACKTRACE__
   end
 
   # Helper function to unregister a map from all tracking

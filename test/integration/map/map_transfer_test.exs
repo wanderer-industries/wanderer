@@ -456,6 +456,54 @@ defmodule WandererApp.Map.MapTransferTest do
       cleanup_test_data(target.map_id)
     end
 
+    test "default import fills missing fields on existing systems without replacing populated values" do
+      target = start_test_map()
+
+      :ok =
+        Server.add_system(
+          target.map_id,
+          %{solar_system_id: @system_a, coordinates: %{"x" => 100, "y" => 200}},
+          target.user_id,
+          target.character_id
+        )
+
+      Server.update_system_custom_name(target.map_id, %{
+        solar_system_id: @system_a,
+        custom_name: "Keep this name"
+      })
+
+      document = %{
+        "version" => 2,
+        "systems" => [
+          %{
+            "solar_system_id" => @system_a,
+            "custom_name" => "Imported name",
+            "description" => "Imported description",
+            "tag" => "A",
+            "status" => 3,
+            "linked_sig_eve_id" => "ABC-123",
+            "position" => %{"x" => 500, "y" => 600}
+          }
+        ]
+      }
+
+      assert {:ok, %{systems: 1}} =
+               import_map(target.map_id, document, target.user_id, target.character_id)
+
+      system = Api.MapSystem.read_all_by_map!(%{map_id: target.map_id}) |> hd()
+      assert system.custom_name == "Keep this name"
+      assert system.description == "Imported description"
+      assert system.tag == "A"
+      assert system.status == 3
+      assert system.linked_sig_eve_id == "ABC-123"
+      assert system.position_x == 100 and system.position_y == 200
+
+      assert {:ok, %{systems: 0}} =
+               import_map(target.map_id, document, target.user_id, target.character_id)
+
+      cleanup_test_data(target.map_id)
+    end
+
     test "invalid child data rolls back systems and leaves runtime unchanged" do
       target = start_test_map()
 

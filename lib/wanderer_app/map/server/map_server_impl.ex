@@ -499,7 +499,6 @@ defmodule WandererApp.Map.Server.Impl do
   defp can_broadcast?(map_id),
     do:
       WandererApp.Map.Maintenance.runtime_allowed?(map_id) and
-        not WandererApp.Cache.lookup!("map_#{map_id}:importing", false) and
         WandererApp.Cache.lookup!("map_#{map_id}:started", false)
 
   def get_update_map(update, attributes),

@@ -1360,8 +1360,9 @@ defmodule WandererAppWeb.MapAPIController do
   POST /api/maps/{map_identifier}/import
 
   Imports selected sections from v1, v2 or legacy documents in one transaction.
-  Existing records are preserved unless overwrite_existing is enabled. Selected map
-  configuration and defaults are applied independently of this flag.
+  Existing systems receive missing metadata; overwrite_existing replaces populated values.
+  Active maps are paused temporarily; manually paused maps remain paused after import.
+  Selected map configuration and defaults are applied independently of overwrite_existing.
   """
   # AssignMapOwner assigns both keys even when it cannot resolve an owner, so the guard is what
   # sends an unresolvable owner to the clause below instead of into an import with a nil user.
@@ -1374,7 +1375,14 @@ defmodule WandererAppWeb.MapAPIController do
 
     options = WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
 
-    case WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id, options) do
+    result =
+      with {:ok, document} <- WandererApp.Map.Operations.Transfer.normalize_document(document) do
+        WandererApp.Map.Maintenance.with_api_import(map_id, fn ->
+          WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id, options)
+        end)
+      end
+
+    case result do
       {:ok, stats} ->
         json(conn, %{data: stats})
 
@@ -1387,6 +1395,23 @@ defmodule WandererAppWeb.MapAPIController do
         conn
         |> put_status(:bad_request)
         |> json(%{error: "Invalid export document"})
+
+      {:error, :busy} ->
+        conn
+        |> put_status(:conflict)
+        |> json(%{error: "A maintenance operation is already running"})
+
+      {:error, :resume_failed} ->
+        conn
+        |> put_status(:service_unavailable)
+        |> json(%{
+          error: "Import finished, but the map could not be resumed. Maintenance remains enabled."
+        })
+
+      {:error, reason} when reason in [:unload_failed, :runtime_busy, :restart_failed] ->
+        conn
+        |> put_status(:service_unavailable)
+        |> json(%{error: "Map is unavailable for import"})
 
       {:error, reason} ->
         Logger.error("Map import failed: #{inspect(reason)}")

@@ -2,10 +2,11 @@ defmodule WandererApp.Map.Maintenance do
   @moduledoc "Session-only maintenance state and guards for an individual map."
 
   alias WandererApp.{Cache, Repo}
+  alias WandererApp.Map.RuntimeWrites
 
   @cache :map_maintenance_cache
   @topic "maps:maintenance"
-  @default %{enabled: false, phase: :active, importer: nil, generation: 0}
+  @default %{enabled: false, phase: :active, importer: nil, transition: nil, generation: 0}
   @map_key ~r/(?:^map_|^map:|^rtree:rtree_|^map_characters-|:map:)([0-9a-f-]{36})(?::|$)/i
 
   def status(map_id) do
@@ -24,7 +25,10 @@ defmodule WandererApp.Map.Maintenance do
       (is_nil(Map.get(event, :generation)) or current?(map_id, event.generation))
   end
 
-  def restarting?(map_id), do: status(map_id).phase == :starting
+  def restarting?(map_id) do
+    state = status(map_id)
+    state.phase == :starting and alive?(state.transition)
+  end
 
   def importing?(map_id) do
     case status(map_id).importer do
@@ -33,43 +37,72 @@ defmodule WandererApp.Map.Maintenance do
     end
   end
 
-  def busy?(map_id), do: status(map_id).phase in [:stopping, :starting] or importing?(map_id)
+  def busy?(map_id) do
+    state = status(map_id)
+    (state.phase in [:stopping, :starting] and alive?(state.transition)) or alive?(state.importer)
+  end
+
   def subscribe, do: Phoenix.PubSub.subscribe(WandererApp.PubSub, @topic)
 
+  def paused_map_ids do
+    case Cachex.keys(@cache) do
+      {:ok, ids} -> Enum.filter(ids, &enabled?/1)
+      _ -> []
+    end
+  end
+
   def enable(map_id) do
+    case pause(map_id, false) do
+      {:ok, _automatic?} -> :ok
+      error -> error
+    end
+  end
+
+  defp pause(map_id, reserve_import?) do
     result =
       Repo.transaction(fn ->
         exclusive_lock(map_id)
 
         with_lock(map_id, fn ->
-          if enabled?(map_id) do
-            {:error, :already_enabled}
-          else
-            put_status(map_id, %{
-              status(map_id)
-              | enabled: true,
-                phase: :stopping,
-                importer: nil,
-                generation: generation(map_id) + 1
-            })
+          state = status(map_id)
 
-            :ok
+          cond do
+            busy?(map_id) ->
+              {:error, :busy}
+
+            state.enabled and state.phase == :paused ->
+              :already_enabled
+
+            true ->
+              put_status(map_id, %{
+                state
+                | enabled: true,
+                  phase: :stopping,
+                  importer: if(reserve_import?, do: self(), else: nil),
+                  transition: self(),
+                  generation: state.generation + 1
+              })
+
+              {:pause, state.generation + 1, not state.enabled}
           end
         end)
       end)
 
     case result do
-      {:ok, :ok} ->
+      {:ok, {:pause, generation, automatic?}} ->
         notify(map_id, true)
-
-        result = unload(map_id)
+        result = with :ok <- RuntimeWrites.drain(map_id), do: unload(map_id)
         phase = if result == :ok, do: :paused, else: :stop_failed
-        with_lock(map_id, fn -> put_status(map_id, %{status(map_id) | phase: phase}) end)
+        finish_transition(map_id, generation, phase)
+        if result != :ok and reserve_import?, do: release_import(map_id, self())
         notify(map_id)
-        result
+        if result == :ok, do: {:ok, automatic?}, else: result
 
-      {:ok, {:error, :already_enabled}} ->
-        :ok
+      {:ok, :already_enabled} ->
+        {:ok, false}
+
+      {:ok, {:error, reason}} ->
+        {:error, reason}
 
       error ->
         error
@@ -87,27 +120,23 @@ defmodule WandererApp.Map.Maintenance do
             {:error, :busy}
 
           true ->
-            put_status(map_id, %{status(map_id) | phase: :starting})
-            :ok
+            state = status(map_id)
+
+            put_status(map_id, %{
+              state
+              | phase: :starting,
+                transition: self(),
+                generation: state.generation + 1
+            })
+
+            {:start, state.generation + 1}
         end
       end)
 
     case result do
-      :ok ->
+      {:start, generation} ->
         notify(map_id)
-
-        result =
-          with :ok <- unload(map_id),
-               do: WandererApp.Map.MapPoolDynamicSupervisor.start_map(map_id)
-
-        case result do
-          {:error, _} = error ->
-            resume_failed(map_id)
-            error
-
-          _ ->
-            :ok
-        end
+        restart(map_id, generation)
 
       :already_active ->
         :ok
@@ -118,34 +147,118 @@ defmodule WandererApp.Map.Maintenance do
   end
 
   def resumed(map_id) do
-    if restarting?(map_id) do
-      Cache.insert_or_update("started_maps", [map_id], fn ids -> Enum.uniq([map_id | ids]) end)
+    resumed? =
+      with_lock(map_id, fn ->
+        state = status(map_id)
 
-      with_lock(map_id, fn -> put_status(map_id, %{@default | generation: generation(map_id)}) end)
+        if state.phase == :starting and state.transition == self() and
+             runtime_state_allowed?(map_id, state) do
+          Cache.insert_or_update("started_maps", [map_id], fn ids -> Enum.uniq([map_id | ids]) end)
 
-      notify(map_id, true)
-    end
+          put_status(map_id, %{@default | generation: state.generation})
+          true
+        else
+          false
+        end
+      end)
+
+    if resumed?, do: notify(map_id, true)
 
     :ok
   end
 
-  def resume_failed(map_id) do
-    if enabled?(map_id) do
-      with_lock(map_id, fn -> put_status(map_id, %{status(map_id) | phase: :paused}) end)
+  def resume_failed(map_id, generation) do
+    state = status(map_id)
+
+    if state.enabled and state.transition == self() and state.generation == generation do
+      finish_transition(map_id, state.generation, :paused)
       notify(map_id)
     end
 
     :ok
   end
 
+  def handoff_restart(map_id, pid) do
+    with_lock(map_id, fn ->
+      state = status(map_id)
+
+      if state.phase == :starting and alive?(state.transition),
+        do: put_status(map_id, %{state | transition: pid})
+    end)
+  end
+
+  def transition_down(map_id, pid, generation) do
+    changed? =
+      with_lock(map_id, fn ->
+        state = status(map_id)
+
+        if state.enabled and state.transition == pid and state.generation == generation do
+          put_status(map_id, %{
+            state
+            | phase: :stop_failed,
+              transition: nil,
+              generation: generation + 1
+          })
+
+          true
+        else
+          false
+        end
+      end)
+
+    if changed?, do: notify(map_id)
+  end
+
+  defp restart(map_id, generation) do
+    result =
+      with :ok <- RuntimeWrites.drain(map_id),
+           :ok <- unload(map_id),
+           do: WandererApp.Map.MapPoolDynamicSupervisor.start_map(map_id)
+
+    case result do
+      {:error, _} = error ->
+        finish_transition(map_id, generation, :paused)
+        notify(map_id)
+        error
+
+      _ ->
+        :ok
+    end
+  rescue
+    _ -> restart_failed(map_id, generation)
+  catch
+    :exit, _ -> restart_failed(map_id, generation)
+  end
+
+  defp restart_failed(map_id, generation) do
+    finish_transition(map_id, generation, :paused)
+    notify(map_id)
+    {:error, :restart_failed}
+  end
+
+  defp finish_transition(map_id, generation, phase) do
+    with_lock(map_id, fn ->
+      state = status(map_id)
+
+      if state.generation == generation,
+        do: put_status(map_id, %{state | phase: phase, transition: nil})
+    end)
+  end
+
+  defp alive?(pid) when is_pid(pid), do: Process.alive?(pid)
+  defp alive?(_), do: false
+
   def with_import(map_id, operation) do
+    if enabled?(map_id) and not busy?(map_id) and status(map_id).phase != :paused,
+      do: enable(map_id)
+
     claim =
       with_lock(map_id, fn ->
         cond do
           not enabled?(map_id) ->
             {:error, :maintenance_required}
 
-          busy?(map_id) or status(map_id).phase != :paused ->
+          (busy?(map_id) and status(map_id).importer != self()) or status(map_id).phase != :paused ->
             {:error, :busy}
 
           true ->
@@ -167,6 +280,27 @@ defmodule WandererApp.Map.Maintenance do
 
       error ->
         error
+    end
+  end
+
+  # Legacy API calls pause an active map temporarily. A manually paused map stays paused.
+  def with_api_import(map_id, operation) do
+    with {:ok, automatic?} <- pause(map_id, true) do
+      result =
+        try do
+          operation.()
+        after
+          if import_writer?(map_id), do: release_import(map_id, self())
+        end
+
+      if automatic? do
+        case disable(map_id) do
+          :ok -> result
+          _ -> {:error, :resume_failed}
+        end
+      else
+        result
+      end
     end
   end
 
@@ -207,18 +341,22 @@ defmodule WandererApp.Map.Maintenance do
   end
 
   def runtime_write(map_id, operation) do
-    with_lock(map_id, fn ->
-      if runtime_allowed?(map_id) do
-        operation.()
-      else
-        {:error, :maintenance}
-      end
-    end)
+    generation = generation(map_id)
+
+    RuntimeWrites.run(
+      map_id,
+      fn ->
+        state = status(map_id)
+        state.generation == generation and runtime_state_allowed?(map_id, state)
+      end,
+      operation
+    )
   end
 
   def with_runtime(map_id, operation) do
     key = {__MODULE__, :runtime, map_id}
-    previous = Process.put(key, true)
+    state = status(map_id)
+    previous = Process.put(key, {state.phase, state.transition})
     generation_key = {__MODULE__, :generation, map_id}
     previous_generation = Process.put(generation_key, generation(map_id))
 
@@ -233,10 +371,16 @@ defmodule WandererApp.Map.Maintenance do
     end
   end
 
-  def runtime_allowed?(map_id),
-    do:
-      operation_current?(map_id) and
-        (not enabled?(map_id) or Process.get({__MODULE__, :runtime, map_id}, false))
+  def runtime_allowed?(map_id), do: runtime_state_allowed?(map_id, status(map_id))
+
+  defp runtime_state_allowed?(map_id, state) do
+    generation = Process.get({__MODULE__, :generation, map_id}, state.generation)
+    runtime = Process.get({__MODULE__, :runtime, map_id})
+
+    generation == state.generation and
+      (not state.enabled or
+         (runtime == {state.phase, state.transition} and alive?(state.transition)))
+  end
 
   # A task started before maintenance must also remain obsolete after the map resumes.
   def capture(map_id, operation) do
@@ -305,6 +449,14 @@ defmodule WandererApp.Map.Maintenance do
   def map_id_for_key(_key), do: nil
 
   def cache_many_write(entries, operation) do
+    entries =
+      Enum.filter(entries, fn {key, _} ->
+        case map_id_for_key(key) do
+          nil -> true
+          map_id -> runtime_allowed?(map_id)
+        end
+      end)
+
     ids =
       entries
       |> Enum.map(fn {key, _} -> map_id_for_key(key) end)
@@ -328,7 +480,7 @@ defmodule WandererApp.Map.Maintenance do
   defp with_locks([], operation), do: operation.()
 
   defp with_locks([id | rest], operation),
-    do: with_lock(id, fn -> with_locks(rest, operation) end)
+    do: runtime_write(id, fn -> with_locks(rest, operation) end)
 
   defp clear_runtime(map_id) do
     Cache.all(nil, select: :key)
@@ -364,7 +516,11 @@ defmodule WandererApp.Map.Maintenance do
   defp exclusive_lock(map_id),
     do: Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [map_id])
 
-  defp put_status(map_id, state), do: Cachex.put!(@cache, map_id, state)
+  defp put_status(map_id, state) do
+    result = Cachex.put!(@cache, map_id, state)
+    RuntimeWrites.track_transition(map_id, state.transition, state.generation)
+    result
+  end
 
   defp notify(map_id, publish_mode? \\ false) do
     Phoenix.PubSub.broadcast(WandererApp.PubSub, @topic, %{

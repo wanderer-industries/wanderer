@@ -73,6 +73,7 @@ defmodule WandererApp.Application do
         }
       },
       WandererApp.Cache,
+      WandererApp.Map.RuntimeWrites,
       {Task.Supervisor, name: WandererApp.Map.ImportTaskSupervisor},
       Supervisor.child_spec({Cachex, name: :map_maintenance_cache},
         id: :map_maintenance_cache_worker

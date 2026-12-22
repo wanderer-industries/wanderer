@@ -7,7 +7,8 @@
 - Enabling pauses one map, unloads its graph/state/spatial index and temporary map cache entries, and disconnects its tracking consumer. Other maps keep running.
 - Clients receive `map_event` with `type: "maintenance", body: {enabled: true}`. A paused map's `init` contains only `{maintenance: {enabled: true}}`.
 - The mapper unmounts its providers/widgets/toasts and discards pending events. Ordinary commands and updates are blocked.
-- Only the owning import task may write map data while paused. Import runs in one transaction; a failure rolls back. Maintenance stays enabled after either success or failure.
+- Only the owning import process may write map data while paused. Import runs in one transaction; a failure rolls back. Imports from settings leave maintenance enabled after either success or failure.
+- Legacy API import temporarily pauses an active map and resumes it afterwards. A manually paused map remains paused. Authentication and subscription checks still apply; this endpoint alone bypasses the general maintenance response plug.
 - Disable is refused during import. Otherwise the existing MapPool loader rebuilds the map from DB, then publishes maintenance false and a fresh full init. A failed load leaves the map paused.
 - Restarting the application clears maintenance status. An interrupted import's transaction rolls back.
 
@@ -19,13 +20,18 @@
 | --- | --- |
 | `enable/1` | Takes the map's exclusive PostgreSQL transaction advisory lock before publishing enabled. Increments an in-memory generation. |
 | `database_write/2` | Holds the corresponding shared advisory lock across a protected Ash action; rejects paused maps or obsolete task generations. |
-| `runtime_write/2`, `cache_many_write/2` | Check state and commit cache changes under a short per-map local mutex. Bulk writes retain permitted entries. |
+| `runtime_write/2`, `cache_many_write/2` | Register cache commits in the local `RuntimeWrites` ETS table and recheck state/generation before committing. Active writers are not serialized. Bulk writes retain permitted entries. |
 | `capture/2`, `with_operation/2`, task helpers | Capture the map generation before asynchronous work; old work remains invalid after maintenance is disabled. |
 | `with_import/2` | Claims the import slot for one PID. Only this process may write the paused map's DB records. Dead owners do not permanently lock the slot. |
 | `with_runtime/2` | Internal exception for unloading and loading; never used to hot-refresh an import. |
 | `unload/1` | Stops this map in its shared pool, unregisters its tracker consumer, removes queued untracking, clears runtime and external backfill/config caches, and closes SSE clients. |
+| `with_api_import/2` | Reserves the temporary pause for the API caller, runs the transactional import, then resumes only if this caller enabled maintenance. |
 
 The SQL locks close the gap between checking a flag and committing SQL. An already executing transaction completes **before** maintenance is enabled; subsequent writes are rejected. Tasks are not otherwise awaited or replayed. A transaction wrapping several protected actions keeps its shared lock until the outer transaction ends.
+
+After publishing the pause, `RuntimeWrites.drain/2` waits only for cache commits that already passed their check. New writes are rejected. Unloading then clears any result of those earlier commits. Dead writers' registrations are removed during draining; a live writer that does not finish produces a recoverable `runtime_busy` error after 10 seconds. The global lock remains only for infrequent lifecycle/import ownership mutations, never for individual cache writes.
+
+Transitions record their owner PID. `RuntimeWrites` monitors this PID; its death invalidates the generation and broadcasts a status refresh so open settings regain an enabled toggle. Retrying enable completes unloading, and retrying disable starts a fresh generation. Restart ownership is handed to the actual MapPool process before the initiating request returns. Startup exits are caught, and late loaders cannot complete or cancel a newer transition.
 
 ## Every added backend guard location
 
@@ -56,6 +62,7 @@ The resource-level change is installed in:
 | `map_discord_notification.ex` | `map_id` |
 
 `lib/wanderer_app/map/operations/transfer.ex`: `import/5` requires `with_import/2`; the previous cache refresh and `load_map` broadcast after import are removed. The map remains unloaded until maintenance is disabled.
+Existing systems are no longer skipped by default: missing metadata, unset coordinates and unknown status are filled while populated values are preserved. Explicit `overwrite_existing` still replaces selected values, including clearing them. Repeated imports remain idempotent.
 
 ### Graph, caches, and background work
 
@@ -63,6 +70,7 @@ The resource-level change is installed in:
 | --- | --- |
 | `lib/wanderer_app/map.ex` | `update_map/2`, `get_map_state/2` including auto-load/cache fill, `update_map_state/2` |
 | `lib/wanderer_app/cache.ex` | Nebulex put/put_new/replace, bang variants, delete/take, expiry/touch, read-modify-write/counters, bulk puts |
+| `lib/wanderer_app/map/runtime_writes.ex` | Local ETS registrations for in-flight cache commits, concurrent writers, dead-owner cleanup and bounded drain |
 | `lib/wanderer_app/map/map_manager.ex` | Public start requests and queued `start_map_server/1` |
 | `lib/wanderer_app/map/map_pool_dynamic_supervisor.ex` | `start_map/1`; only controlled resumption may start an enabled map |
 | `lib/wanderer_app/map/map_pool.ex` | `do_initialize_map_server/1`; backup_state, cleanup_systems, cleanup_connections and cleanup_characters task streams |
@@ -72,6 +80,9 @@ The resource-level change is installed in:
 | `lib/wanderer_app/map/server/map_server_acls_impl.ex` | Map ACL changes, ACL updates and deletion run in generation-scoped operations |
 | `lib/wanderer_app/character/tracker_manager_impl.ex` | Reject paused-map tracking settings/consumer registration; queued untracking tasks inherit generation |
 | `lib/wanderer_app/map/map_zkb_data_fetcher.ex` | Per-map kill update tasks inherit generation |
+| `lib/wanderer_app/repositories/map_pings_repo.ex` | Expired/orphaned ping queries exclude paused maps |
+| `lib/wanderer_app/map/map_manager.ex` | Ping deletion handles maintenance races without aborting cleanup for other maps |
+| `lib/wanderer_app/map/map_garbage_collector.ex` | Signature/passage queries exclude paused maps; signature parent IDs are read directly because the primary system read is token-scoped. Bulk cleanup continues after individual write rejections. |
 
 Recognized Nebulex namespaces: `map_<UUID>:…`, `map:<UUID>:…`, `map_characters-<UUID>`, `character:<id>:map:<UUID>:…`, `rtree:rtree_<UUID>:…`. `clear_runtime/1` uses the same parser. The two graph/state Cachex stores are cleared through the existing stop routine. The loader tolerates nullable saved activity/timer fields.
 
@@ -80,6 +91,8 @@ Recognized Nebulex namespaces: `map_<UUID>:…`, `map:<UUID>:…`, `map_characte
 | File | Check |
 | --- | --- |
 | `lib/wanderer_app_web/controllers/plugs/check_map_maintenance.ex` | Authenticated map requests return 503 (`map_maintenance`), including responses prepared before a maintenance transition |
+| `lib/wanderer_app_web/controllers/plugs/assign_map_owner.ex` | Import uses the actual owner already resolved by authentication, without reading/creating main-character tracking settings while paused |
+| `lib/wanderer_app_web/controllers/map_api_controller.ex` | Validates before pausing; API import works in both modes, returns 409 for a busy import and explicit 503 errors for lifecycle failures |
 | `lib/wanderer_app_web/router.ex` | Plug follows authentication in `api_map`, `api_sse`, and `api_v1` pipelines |
 | `lib/wanderer_app_web/live/map/map_event_handler.ex` | Reject normal UI commands/events; replace init with status-only body; suppress outgoing data; reject obsolete async task results and internal PubSub generations |
 | `lib/wanderer_app_web/live/map/event_handlers/map_core_event_handler.ex` | Paused init checks access without setting up map data; skips start; maintenance off uses the normal load-map/full-init path |
@@ -109,7 +122,24 @@ Recognized Nebulex namespaces: `map_<UUID>:…`, `map:<UUID>:…`, `map_characte
 - `test/wanderer_app_web/map_contents_transfer_permissions_test.exs`: administrator-only mode changes, import gating, persistent UI controls, background import completion.
 - `test/integration/map/map_transfer_test.exs`: transfers now explicitly enter maintenance and resume through the production loader; round trips/filters/rollback and saved DB timer restoration.
 - `assets/js/hooks/Mapper/maintenance.test.tsx`: init-first maintenance handling, discard queued updates, outgoing command gate, resume/full-init with provider remount.
+- `test/wanderer_app/map/maintenance_review_test.exs`: dead transition owners, concurrent/killed writers, draining, obsolete loader completion, HTTP import in both modes, conflict responses and failed startup recovery.
+- `test/wanderer_app/map/maintenance_cleanup_test.exs`: paused-map pings/signatures/passages survive cleanup while active-map records are removed.
+- `test/unit/map/map_settings_update_test.exs`: uses a persisted map and verifies delayed event values cannot replace current DB settings.
 
-Validation of this revision: 179 selected ExUnit tests (including both JSON API authorization suites), 15 frontend tests, Vite production build, and headless Chrome checks of active/paused Common and locked/ready Import layouts. This is automated/component verification; the two-session smoke test below is a separate manual check.
+Initial implementation validation: 179 selected ExUnit tests (including both JSON API authorization suites), 15 frontend tests, Vite production build, and headless Chrome checks of active/paused Common and locked/ready Import layouts. This is automated/component verification; the two-session smoke test below is a separate manual check.
+
+PR #710 follow-up validation: the complete `mix test` run finished with 1,365 tests, zero failures, 66 excluded and 22 skipped. `mix format --check-formatted` passes for all Elixir/HEEX files changed by this follow-up. The repository-wide formatting check still reports pre-existing violations in unchanged files, including `test/wanderer_app_web/live/map_characters_live_test.exs` and `test/unit/map/map_context_helper_test.exs`. Restart the development application to start the new supervised `RuntimeWrites` process; hot recompilation alone does not add supervision children.
+
+### Cache microbenchmark for PR #710 follow-up
+
+The same local script measured 10,000 writes per worker before and after removing `:global.trans` from the cache path:
+
+| Workload | Before | After |
+| --- | ---: | ---: |
+| One worker, 10,000 guarded writes | 101.58 ms | 59.39 ms |
+| Four workers on one map, 40,000 guarded writes total | 725.50 ms | 85.30 ms |
+| Four workers, 40,000 unscoped writes total (reference) | 49.77 ms | 44.85 ms |
+
+These are local throughput measurements, including scheduling, not production latency guarantees. Generation/flag checks and writer registrations remain; the improvement comes from avoiding global-server locking and same-map writer serialization.
 
 Manual smoke test: open one map in two sessions; enable maintenance in its Common settings; both viewers show the placeholder and the Maps list shows the badge. Open a third session directly on that paused map; it must receive only status init. Import a file; try to disable during import. After import, keep maintenance on and verify no graph cache is recreated. Disable; all viewers must reload the imported DB state. Verify another map remains usable throughout.

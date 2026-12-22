@@ -1,10 +1,13 @@
 defmodule WandererApp.Map.Server.MapSettingsUpdateTest do
-  use ExUnit.Case, async: false
+  use WandererApp.DataCase, async: false
 
   alias WandererApp.Map.Server.SettingsImpl
 
   test "updates the running map cache and state" do
-    map_id = Ecto.UUID.generate()
+    user = insert(:user)
+    character = insert(:character, %{user_id: user.id})
+    map = insert(:map, %{owner_id: character.id, name: "New name", scopes: [:wormholes, :null]})
+    map_id = map.id
 
     on_exit(fn ->
       WandererApp.Map.delete_map(map_id)
@@ -19,8 +22,8 @@ defmodule WandererApp.Map.Server.MapSettingsUpdateTest do
     })
 
     SettingsImpl.handle_map_settings_updated(map_id, %{
-      name: "New name",
-      scopes: [:wormholes, :null]
+      name: "Stale name from a delayed event",
+      scopes: [:wormholes]
     })
 
     assert {:ok, %{name: "New name", scopes: [:wormholes, :null]}} =

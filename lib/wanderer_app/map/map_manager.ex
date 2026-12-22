@@ -135,7 +135,7 @@ defmodule WandererApp.Map.Manager do
               })
           end
 
-          Ash.destroy!(ping)
+          delete_ping(ping)
         end)
 
         :ok
@@ -180,7 +180,7 @@ defmodule WandererApp.Map.Manager do
             })
           end
 
-          Ash.destroy!(ping)
+          delete_ping(ping)
         end)
 
         Logger.info(
@@ -192,6 +192,19 @@ defmodule WandererApp.Map.Manager do
       {:error, error} ->
         Logger.error("Failed to fetch orphaned pings: #{inspect(error)}")
         {:error, error}
+    end
+  end
+
+  defp delete_ping(ping) do
+    unless WandererApp.Map.Maintenance.enabled?(ping.map_id) do
+      case Ash.destroy(ping) do
+        :ok ->
+          :ok
+
+        {:error, error} ->
+          unless WandererApp.Map.Maintenance.enabled?(ping.map_id),
+            do: Logger.error("Failed to clean up ping #{ping.id}: #{inspect(error)}")
+      end
     end
   end
 

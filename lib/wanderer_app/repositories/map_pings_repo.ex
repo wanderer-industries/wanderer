@@ -2,6 +2,7 @@ defmodule WandererApp.MapPingsRepo do
   use WandererApp, :repository
 
   require Logger
+  require Ash.Query
 
   def get_by_id(ping_id) do
     case WandererApp.Api.MapPing.by_id(ping_id) do
@@ -26,8 +27,14 @@ defmodule WandererApp.MapPingsRepo do
   def get_by_map_and_system!(map_id, system_id),
     do: WandererApp.Api.MapPing.by_map_and_system!(%{map_id: map_id, system_id: system_id})
 
-  def get_by_inserted_before(inserted_before_date),
-    do: WandererApp.Api.MapPing.by_inserted_before(inserted_before_date)
+  def get_by_inserted_before(inserted_before_date) do
+    paused = WandererApp.Map.Maintenance.paused_map_ids()
+
+    WandererApp.Api.MapPing
+    |> Ash.Query.for_read(:by_inserted_before, %{inserted_before: inserted_before_date})
+    |> Ash.Query.filter(is_nil(map_id) or map_id not in ^paused)
+    |> Ash.read()
+  end
 
   @doc """
   Returns all pings that have orphaned relationships (nil system, character, or map)
@@ -35,8 +42,12 @@ defmodule WandererApp.MapPingsRepo do
   These pings should be cleaned up as they can no longer be properly displayed or cancelled.
   """
   def get_orphaned_pings() do
+    paused = WandererApp.Map.Maintenance.paused_map_ids()
     # Use :all_pings action which has no actor filtering (unlike primary :read)
-    case WandererApp.Api.MapPing |> Ash.Query.for_read(:all_pings) |> Ash.read() do
+    case WandererApp.Api.MapPing
+         |> Ash.Query.for_read(:all_pings)
+         |> Ash.Query.filter(is_nil(map_id) or map_id not in ^paused)
+         |> Ash.read() do
       {:ok, pings} ->
         # Load relationships and filter for orphaned ones
         orphaned =

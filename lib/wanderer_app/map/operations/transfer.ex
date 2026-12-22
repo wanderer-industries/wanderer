@@ -290,31 +290,54 @@ defmodule WandererApp.Map.Operations.Transfer do
       existing = systems[id]
       restore = existing && existing.visible == false && record["visible"]
 
-      if existing && not options.overwrite_existing && not restore do
-        {systems, count}
-      else
-        attrs =
-          attributes(record, @metadata)
-          |> Map.merge(%{visible: record["visible"]})
-          |> Map.merge(position_attributes(record["position"]))
+      attrs =
+        attributes(record, @metadata)
+        |> Map.merge(%{visible: record["visible"]})
+        |> Map.merge(position_attributes(record["position"]))
 
-        attrs =
-          if is_binary(record["name"]), do: Map.put(attrs, :name, record["name"]), else: attrs
+      attrs =
+        if is_binary(record["name"]), do: Map.put(attrs, :name, record["name"]), else: attrs
 
-        saved =
-          if existing do
-            save_changed(existing, attrs, :import)
-          else
-            canonical_name = system_name(id)
-            name = record["name"] || canonical_name
+      attrs =
+        if existing && not options.overwrite_existing do
+          Map.filter(attrs, fn {key, value} ->
+            cond do
+              key == :visible ->
+                restore
 
-            Api.MapSystem.create!(
-              Map.merge(%{map_id: map_id, solar_system_id: id, name: name}, attrs)
-            )
-          end
+              key == :name ->
+                existing.name in [nil, ""]
 
-        {Map.put(systems, id, saved), count + if(saved == existing, do: 0, else: 1)}
-      end
+              key in [:position_x, :position_y] ->
+                existing.position_x in [nil, 0] and existing.position_y in [nil, 0]
+
+              key == :status ->
+                existing.status in [nil, 0] and value not in [nil, 0]
+
+              key == :locked ->
+                false
+
+              true ->
+                Map.get(existing, key) in [nil, ""] and value not in [nil, ""]
+            end
+          end)
+        else
+          attrs
+        end
+
+      saved =
+        if existing do
+          save_changed(existing, attrs, :import)
+        else
+          canonical_name = system_name(id)
+          name = record["name"] || canonical_name
+
+          Api.MapSystem.create!(
+            Map.merge(%{map_id: map_id, solar_system_id: id, name: name}, attrs)
+          )
+        end
+
+      {Map.put(systems, id, saved), count + if(saved == existing, do: 0, else: 1)}
     end)
   end
 
