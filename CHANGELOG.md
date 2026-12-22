@@ -2,6 +2,17 @@
 
 <!-- changelog -->
 
+## [v1.106.0](https://github.com/wanderer-industries/wanderer/compare/v1.105.1...v1.106.0) (2026-12-22)
+
+
+
+
+### Features:
+
+* signatures: register Korean mappings in signature constants
+
+* signatures: add Korean signature kind and group enums
+
 ## [v1.105.1](https://github.com/wanderer-industries/wanderer/compare/v1.105.0...v1.105.1) (2026-12-20)
 
 
