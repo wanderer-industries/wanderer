@@ -136,7 +136,7 @@ defmodule WandererApp.Server.TheraDataFetcher do
            receive_timeout: 10_000
          ) do
       {:ok, %{status: 200, body: body}} ->
-        {:ok, body |> _get_infos()}
+        {:ok, body |> parse_signatures()}
 
       {:error, reason} ->
         {:error, reason}
@@ -146,7 +146,8 @@ defmodule WandererApp.Server.TheraDataFetcher do
     end
   end
 
-  defp _get_infos(data) do
+  @doc false
+  def parse_signatures(data) do
     data
     |> Enum.map(&_get_info/1)
   end
@@ -172,8 +173,8 @@ defmodule WandererApp.Server.TheraDataFetcher do
   defp _get_ship_size("xlarge"), do: 2
   defp _get_ship_size(_), do: 1
 
-  defp _get_time_status(remaining_hours) when remaining_hours < 2, do: 0
-  defp _get_time_status(_), do: 1
+  defp _get_time_status(remaining_hours) when remaining_hours < 2, do: 1
+  defp _get_time_status(_), do: 0
 
   defp _cache_items([]), do: WandererApp.Cache.put(@name, [])
 
