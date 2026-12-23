@@ -5,12 +5,20 @@ defmodule WandererAppWeb.Plugs.CheckMapMaintenance do
 
   def init(opts), do: opts
 
-  # This authenticated endpoint owns the pause/import/resume lifecycle itself.
+  # Import requires maintenance; its operation guard provides the explicit error.
   def call(
         %{method: "POST", path_info: ["api", "maps", _identifier, "import"]} = conn,
         _opts
       ),
-      do: conn |> assign(:map_import?, true) |> fresh_import_context()
+      do: conn |> assign(:map_import?, true) |> fresh_context()
+
+  # Lifecycle requests must remain available while ordinary map operations are blocked.
+  def call(
+        %{method: method, path_info: ["api", "maps", _identifier, "maintenance"]} = conn,
+        _opts
+      )
+      when method in ["GET", "PUT", "DELETE"],
+      do: conn |> assign(:map_maintenance_control?, true) |> fresh_context()
 
   def call(conn, _opts) do
     map_id = conn.assigns[:map_id] || get_in(conn.assigns, [:map, Access.key(:id)])
@@ -34,7 +42,7 @@ defmodule WandererAppWeb.Plugs.CheckMapMaintenance do
     end
   end
 
-  defp fresh_import_context(conn) do
+  defp fresh_context(conn) do
     Process.delete({Maintenance, :generation, conn.assigns[:map_id]})
     conn
   end

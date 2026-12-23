@@ -8,9 +8,30 @@
 - Clients receive `map_event` with `type: "maintenance", body: {enabled: true}`. A paused map's `init` contains only `{maintenance: {enabled: true}}`.
 - The mapper unmounts its providers/widgets/toasts and discards pending events. Ordinary commands and updates are blocked.
 - Only the owning import process may write map data while paused. Import runs in one transaction; a failure rolls back. Imports from settings leave maintenance enabled after either success or failure.
-- Legacy API import temporarily pauses an active map and resumes it afterwards. A manually paused map remains paused. Authentication and subscription checks still apply; this endpoint alone bypasses the general maintenance response plug.
+- API import requires maintenance to be explicitly enabled and leaves it enabled after success or failure. It never changes maintenance automatically. The status, enable, disable and import endpoints remain available during maintenance; ordinary map API requests return 503. API-key authentication and subscription checks still apply.
 - Disable is refused during import. Otherwise the existing MapPool loader rebuilds the map from DB, then publishes maintenance false and a fresh full init. A failed load leaves the map paused.
 - Restarting the application clears maintenance status. An interrupted import's transaction rolls back.
+
+## Explicit API workflow
+
+All routes use `/api/maps/{map_identifier}` and the existing map API Bearer key. The identifier can be a map ID or slug. The three maintenance operations and their status schema are included in the existing OpenAPI documentation.
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /maintenance` | Returns `data: {enabled, busy, phase}` without starting the map. No process IDs or internal generation tokens are exposed. |
+| `PUT /maintenance` | Enables maintenance and unloads runtime data. Repeating it on an already paused map is a no-op. |
+| `POST /import` | Imports transactionally only while maintenance is enabled. Leaves maintenance enabled so the caller can inspect errors or run another import. |
+| `DELETE /maintenance` | Reloads the map from DB and returns 200 only after maintenance is off. Repeating it on an active map is a no-op. |
+
+Import on an active map returns HTTP 409 with `code: "maintenance_required"` and `error: "Enable maintenance mode before importing map data."`. Conflicting toggles/imports return 409. Failed transitions return 503; a reload that has not completed within the two-minute wait returns 503 with `code: "maintenance_reload_timeout"`. A timed-out loader may still finish, so the caller should check `GET /maintenance` before retrying. No successful response is sent merely because initialization was queued.
+
+Example status response:
+
+```json
+{"data":{"enabled":true,"busy":false,"phase":"paused"}}
+```
+
+The control endpoints use the owner/map already resolved by API-key authentication. They do not invoke main-character/tracking resolution, which can write defaults and is inappropriate while paused. The import endpoint resolves its author from the same authenticated owner.
 
 ## Atomic boundary and late work
 
@@ -25,7 +46,6 @@
 | `with_import/2` | Claims the import slot for one PID. Only this process may write the paused map's DB records. Dead owners do not permanently lock the slot. |
 | `with_runtime/2` | Internal exception for unloading and loading; never used to hot-refresh an import. |
 | `unload/1` | Stops this map in its shared pool, unregisters its tracker consumer, removes queued untracking, clears runtime and external backfill/config caches, and closes SSE clients. |
-| `with_api_import/2` | Reserves the temporary pause for the API caller, runs the transactional import, then resumes only if this caller enabled maintenance. |
 
 The SQL locks close the gap between checking a flag and committing SQL. An already executing transaction completes **before** maintenance is enabled; subsequent writes are rejected. Tasks are not otherwise awaited or replayed. A transaction wrapping several protected actions keeps its shared lock until the outer transaction ends.
 
@@ -62,7 +82,7 @@ The resource-level change is installed in:
 | `map_discord_notification.ex` | `map_id` |
 
 `lib/wanderer_app/map/operations/transfer.ex`: `import/5` requires `with_import/2`; the previous cache refresh and `load_map` broadcast after import are removed. The map remains unloaded until maintenance is disabled.
-Existing systems are no longer skipped by default: missing metadata, unset coordinates and unknown status are filled while populated values are preserved. Explicit `overwrite_existing` still replaces selected values, including clearing them. Repeated imports remain idempotent.
+Existing visible systems are no longer skipped by default: missing metadata, unset coordinates and unknown status are filled while populated values are preserved. Restoring a deleted (`visible: false`) system as visible instead takes the selected attributes and coordinates from the document, even without `overwrite_existing`; excluded sections and fields absent from the document remain unchanged. Explicit `overwrite_existing` still replaces selected values, including clearing them. Repeated imports remain idempotent.
 
 ### Graph, caches, and background work
 
@@ -90,9 +110,10 @@ Recognized Nebulex namespaces: `map_<UUID>:…`, `map:<UUID>:…`, `map_characte
 
 | File | Check |
 | --- | --- |
-| `lib/wanderer_app_web/controllers/plugs/check_map_maintenance.ex` | Authenticated map requests return 503 (`map_maintenance`), including responses prepared before a maintenance transition |
-| `lib/wanderer_app_web/controllers/plugs/assign_map_owner.ex` | Import uses the actual owner already resolved by authentication, without reading/creating main-character tracking settings while paused |
-| `lib/wanderer_app_web/controllers/map_api_controller.ex` | Validates before pausing; API import works in both modes, returns 409 for a busy import and explicit 503 errors for lifecycle failures |
+| `lib/wanderer_app_web/controllers/plugs/check_map_maintenance.ex` | Ordinary authenticated map requests return 503 (`map_maintenance`), including responses prepared before a transition; import and lifecycle routes retain authentication but bypass this availability response |
+| `lib/wanderer_app_web/controllers/plugs/assign_map_owner.ex` | Import uses the actual owner already resolved by authentication; maintenance controls skip main-character resolution. Neither reads/creates tracking defaults while paused |
+| `lib/wanderer_app_web/controllers/map_api_controller.ex` | API import uses the same `with_import/2` guard as UI import and returns 409 with an explicit maintenance requirement while active; never toggles maintenance |
+| `lib/wanderer_app_web/controllers/map_maintenance_api_controller.ex` | GET returns public maintenance status; PUT pauses; DELETE waits for the DB reload or returns an explicit conflict/failure/timeout |
 | `lib/wanderer_app_web/router.ex` | Plug follows authentication in `api_map`, `api_sse`, and `api_v1` pipelines |
 | `lib/wanderer_app_web/live/map/map_event_handler.ex` | Reject normal UI commands/events; replace init with status-only body; suppress outgoing data; reject obsolete async task results and internal PubSub generations |
 | `lib/wanderer_app_web/live/map/event_handlers/map_core_event_handler.ex` | Paused init checks access without setting up map data; skips start; maintenance off uses the normal load-map/full-init path |
@@ -122,13 +143,18 @@ Recognized Nebulex namespaces: `map_<UUID>:…`, `map:<UUID>:…`, `map_characte
 - `test/wanderer_app_web/map_contents_transfer_permissions_test.exs`: administrator-only mode changes, import gating, persistent UI controls, background import completion.
 - `test/integration/map/map_transfer_test.exs`: transfers now explicitly enter maintenance and resume through the production loader; round trips/filters/rollback and saved DB timer restoration.
 - `assets/js/hooks/Mapper/maintenance.test.tsx`: init-first maintenance handling, discard queued updates, outgoing command gate, resume/full-init with provider remount.
-- `test/wanderer_app/map/maintenance_review_test.exs`: dead transition owners, concurrent/killed writers, draining, obsolete loader completion, HTTP import in both modes, conflict responses and failed startup recovery.
+- `test/wanderer_app/map/maintenance_review_test.exs`: dead transition owners, concurrent/killed writers, draining, obsolete loader completion, explicit HTTP import gating, conflict responses and failed startup recovery.
+- `test/wanderer_app_web/controllers/map_maintenance_api_controller_test.exs`: status by ID/slug without startup, the explicit API lifecycle with a real imported system, idempotent toggles, rollback, busy conflicts, delayed/failed reload, API-key authentication, unknown maps and subscription checks.
 - `test/wanderer_app/map/maintenance_cleanup_test.exs`: paused-map pings/signatures/passages survive cleanup while active-map records are removed.
 - `test/unit/map/map_settings_update_test.exs`: uses a persisted map and verifies delayed event values cannot replace current DB settings.
 
 Initial implementation validation: 179 selected ExUnit tests (including both JSON API authorization suites), 15 frontend tests, Vite production build, and headless Chrome checks of active/paused Common and locked/ready Import layouts. This is automated/component verification; the two-session smoke test below is a separate manual check.
 
 PR #710 follow-up validation: the complete `mix test` run finished with 1,365 tests, zero failures, 66 excluded and 22 skipped. `mix format --check-formatted` passes for all Elixir/HEEX files changed by this follow-up. The repository-wide formatting check still reports pre-existing violations in unchanged files, including `test/wanderer_app_web/live/map_characters_live_test.exs` and `test/unit/map/map_context_helper_test.exs`. Restart the development application to start the new supervised `RuntimeWrites` process; hot recompilation alone does not add supervision children.
+
+Explicit maintenance API revision validation: the complete `mix test` run finished with 1,374 tests, zero failures, 66 excluded and 22 skipped. The selected import/maintenance regression run passed 68 tests, and the API/OpenAPI run passed 14 tests. Formatting checks pass for every Elixir file changed by this revision.
+
+Deleted-system restoration revision: the updated regression test failed against the old implementation because the saved name was retained instead of the changed document name. After the fix, the transfer and maintenance API suites pass 24 tests with zero failures. Coverage includes changed metadata/coordinates, clearing a selected field, repeated-import idempotency, and restoring visibility/position with metadata excluded. Formatting checks pass for the changed Elixir files.
 
 ### Cache microbenchmark for PR #710 follow-up
 

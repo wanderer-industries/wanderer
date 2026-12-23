@@ -157,18 +157,13 @@ defmodule WandererApp.Map.MaintenanceReviewTest do
     assert {:ok, nil} = Cachex.get(:map_cache, map.id)
   end
 
-  test "API import works while active and while manually paused", %{map: map} do
-    WandererApp.MapTestHelpers.setup_ddrt_mocks()
+  test "API import requires maintenance and never changes its mode", %{map: map} do
     document = %{"version" => 2, "systems" => []}
     import = fn -> request(map, :post, "/import", %{"data" => document}) end
     first = import.()
 
-    assert first.status == 200,
-           inspect(
-             {first.resp_body, Map.take(first.private, [:phoenix_controller, :phoenix_action])}
-           )
-
-    assert :ok = WandererApp.MapTestHelpers.wait_for_map_started(map.id)
+    assert first.status == 409
+    assert Jason.decode!(first.resp_body)["code"] == "maintenance_required"
     refute Maintenance.enabled?(map.id)
     assert request(map, :get, "/systems", nil).status == 200
     assert :ok = Maintenance.enable(map.id)
@@ -178,9 +173,10 @@ defmodule WandererApp.Map.MaintenanceReviewTest do
   end
 
   test "invalid API imports do not toggle maintenance", %{map: map} do
+    assert :ok = Maintenance.enable(map.id)
     conn = request(map, :post, "/import", %{"data" => %{"version" => 999}})
     assert conn.status == 400
-    refute Maintenance.enabled?(map.id)
+    assert Maintenance.enabled?(map.id)
   end
 
   test "a concurrent import receives a conflict", %{map: map} do

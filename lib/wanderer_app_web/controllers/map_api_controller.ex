@@ -1361,7 +1361,7 @@ defmodule WandererAppWeb.MapAPIController do
 
   Imports selected sections from v1, v2 or legacy documents in one transaction.
   Existing systems receive missing metadata; overwrite_existing replaces populated values.
-  Active maps are paused temporarily; manually paused maps remain paused after import.
+  Maintenance must be explicitly enabled before import and remains enabled afterwards.
   Selected map configuration and defaults are applied independently of overwrite_existing.
   """
   # AssignMapOwner assigns both keys even when it cannot resolve an owner, so the guard is what
@@ -1375,14 +1375,7 @@ defmodule WandererAppWeb.MapAPIController do
 
     options = WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
 
-    result =
-      with {:ok, document} <- WandererApp.Map.Operations.Transfer.normalize_document(document) do
-        WandererApp.Map.Maintenance.with_api_import(map_id, fn ->
-          WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id, options)
-        end)
-      end
-
-    case result do
+    case WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id, options) do
       {:ok, stats} ->
         json(conn, %{data: stats})
 
@@ -1401,17 +1394,13 @@ defmodule WandererAppWeb.MapAPIController do
         |> put_status(:conflict)
         |> json(%{error: "A maintenance operation is already running"})
 
-      {:error, :resume_failed} ->
+      {:error, :maintenance_required} ->
         conn
-        |> put_status(:service_unavailable)
+        |> put_status(:conflict)
         |> json(%{
-          error: "Import finished, but the map could not be resumed. Maintenance remains enabled."
+          code: "maintenance_required",
+          error: "Enable maintenance mode before importing map data."
         })
-
-      {:error, reason} when reason in [:unload_failed, :runtime_busy, :restart_failed] ->
-        conn
-        |> put_status(:service_unavailable)
-        |> json(%{error: "Map is unavailable for import"})
 
       {:error, reason} ->
         Logger.error("Map import failed: #{inspect(reason)}")

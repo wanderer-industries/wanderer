@@ -5,6 +5,9 @@ defmodule WandererAppWeb.Plugs.AssignMapOwner do
 
   def init(opts), do: opts
 
+  # Lifecycle requests only need the map and owner resolved by API-key authentication.
+  def call(%{assigns: %{map_maintenance_control?: true}} = conn, _opts), do: conn
+
   # Import authentication already resolved the actual owner. Resolving tracked/main
   # character settings here would write defaults while the map is paused.
   def call(

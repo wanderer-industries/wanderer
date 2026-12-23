@@ -299,11 +299,11 @@ defmodule WandererApp.Map.Operations.Transfer do
         if is_binary(record["name"]), do: Map.put(attrs, :name, record["name"]), else: attrs
 
       attrs =
-        if existing && not options.overwrite_existing do
+        if existing && not restore && not options.overwrite_existing do
           Map.filter(attrs, fn {key, value} ->
             cond do
               key == :visible ->
-                restore
+                false
 
               key == :name ->
                 existing.name in [nil, ""]

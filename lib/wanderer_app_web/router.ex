@@ -298,6 +298,10 @@ defmodule WandererAppWeb.Router do
     get "/export", MapAPIController, :export_map
     post "/import", MapAPIController, :import_map
 
+    get "/maintenance", MapMaintenanceAPIController, :show
+    put "/maintenance", MapMaintenanceAPIController, :enable
+    delete "/maintenance", MapMaintenanceAPIController, :disable
+
     patch "/connections", MapConnectionAPIController, :update
     delete "/connections", MapConnectionAPIController, :delete
     delete "/systems", MapSystemAPIController, :delete_batch

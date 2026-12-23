@@ -37,6 +37,12 @@ defmodule WandererAppWeb.OpenAPIValidationTest do
       for path <- expected_paths do
         assert Map.has_key?(paths, path), "Missing expected path: #{path}"
       end
+
+      maintenance = Map.fetch!(paths, "/api/maps/{map_identifier}/maintenance")
+
+      for method <- ["get", "put", "delete"] do
+        assert maintenance[method]["responses"]["200"]
+      end
     end
 
     test "OpenAPI spec includes proper schemas", %{conn: conn} do

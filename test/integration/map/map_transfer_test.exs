@@ -92,7 +92,7 @@ defmodule WandererApp.Map.MapTransferTest do
       cleanup_test_data(target.map_id)
     end
 
-    test "a system deleted from the target comes back with its attributes" do
+    test "a deleted system is restored with changed attributes and position from the file" do
       source = start_test_map()
       target = start_test_map()
 
@@ -107,11 +107,29 @@ defmodule WandererApp.Map.MapTransferTest do
 
       refute system_visible?(target.map_id, @system_a)
 
+      document =
+        Map.update!(document, "systems", fn systems ->
+          Enum.map(systems, fn system ->
+            if system["solar_system_id"] == @system_a do
+              Map.merge(system, %{
+                "name" => "Restored system",
+                "custom_name" => "New Home",
+                "description" => nil,
+                "tag" => "B",
+                "status" => 3,
+                "temporary_name" => "LS-2",
+                "locked" => true,
+                "position" => %{"x" => 700, "y" => 800}
+              })
+            else
+              system
+            end
+          end)
+        end)
+
       {:ok, stats} =
         import_map(target.map_id, document, target.user_id, target.character_id)
 
-      # deletion leaves the row behind with visible: false, so counting rows rather than systems
-      # on the map used to treat this one as already present - it came back stripped
       assert stats.systems == 1
 
       assert wait_for_system_on_map(target.map_id, @system_a)
@@ -119,12 +137,65 @@ defmodule WandererApp.Map.MapTransferTest do
       {:ok, system} =
         WandererApp.MapSystemRepo.get_by_map_and_solar_system_id(target.map_id, @system_a)
 
-      assert system.custom_name == "Home"
-      assert system.tag == "A"
-      assert system.status == 1
-      assert system.temporary_name == "HS-1"
+      assert system.name == "Restored system"
+      assert system.custom_name == "New Home"
+      assert system.description == nil
+      assert system.tag == "B"
+      assert system.status == 3
+      assert system.temporary_name == "LS-2"
+      assert system.locked
+      assert system.position_x == 700 and system.position_y == 800
+
+      assert {:ok, %{systems: 0}} =
+               import_map(target.map_id, document, target.user_id, target.character_id)
 
       cleanup_test_data(source.map_id)
+      cleanup_test_data(target.map_id)
+    end
+
+    test "restoring a deleted system respects the excluded metadata section" do
+      target = start_test_map()
+
+      :ok =
+        Server.add_system(
+          target.map_id,
+          %{solar_system_id: @system_a, coordinates: %{"x" => 120, "y" => 240}},
+          target.user_id,
+          target.character_id
+        )
+
+      Server.update_system_custom_name(target.map_id, %{
+        solar_system_id: @system_a,
+        custom_name: "Keep this name"
+      })
+
+      :ok = Server.delete_systems(target.map_id, [@system_a], target.user_id, target.character_id)
+      refute system_visible?(target.map_id, @system_a)
+
+      document = %{
+        "version" => 2,
+        "systems" => [
+          %{
+            "solar_system_id" => @system_a,
+            "name" => "Excluded name",
+            "custom_name" => "Excluded custom name",
+            "status" => 3,
+            "position" => %{"x" => 700, "y" => 800}
+          }
+        ]
+      }
+
+      assert {:ok, %{systems: 1}} =
+               import_map(target.map_id, document, target.user_id, target.character_id,
+                 include_system_metadata: false
+               )
+
+      system = Api.MapSystem.read_all_by_map!(%{map_id: target.map_id}) |> hd()
+      assert system.visible
+      assert system.name == "J101101"
+      assert system.custom_name == "Keep this name"
+      assert system.status == 0
+      assert system.position_x == 700 and system.position_y == 800
       cleanup_test_data(target.map_id)
     end
   end

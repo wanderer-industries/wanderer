@@ -43,6 +43,7 @@ defmodule WandererApp.Map.Maintenance do
   end
 
   def subscribe, do: Phoenix.PubSub.subscribe(WandererApp.PubSub, @topic)
+  def unsubscribe, do: Phoenix.PubSub.unsubscribe(WandererApp.PubSub, @topic)
 
   def paused_map_ids do
     case Cachex.keys(@cache) do
@@ -52,13 +53,6 @@ defmodule WandererApp.Map.Maintenance do
   end
 
   def enable(map_id) do
-    case pause(map_id, false) do
-      {:ok, _automatic?} -> :ok
-      error -> error
-    end
-  end
-
-  defp pause(map_id, reserve_import?) do
     result =
       Repo.transaction(fn ->
         exclusive_lock(map_id)
@@ -78,28 +72,27 @@ defmodule WandererApp.Map.Maintenance do
                 state
                 | enabled: true,
                   phase: :stopping,
-                  importer: if(reserve_import?, do: self(), else: nil),
+                  importer: nil,
                   transition: self(),
                   generation: state.generation + 1
               })
 
-              {:pause, state.generation + 1, not state.enabled}
+              {:pause, state.generation + 1}
           end
         end)
       end)
 
     case result do
-      {:ok, {:pause, generation, automatic?}} ->
+      {:ok, {:pause, generation}} ->
         notify(map_id, true)
         result = with :ok <- RuntimeWrites.drain(map_id), do: unload(map_id)
         phase = if result == :ok, do: :paused, else: :stop_failed
         finish_transition(map_id, generation, phase)
-        if result != :ok and reserve_import?, do: release_import(map_id, self())
         notify(map_id)
-        if result == :ok, do: {:ok, automatic?}, else: result
+        result
 
       {:ok, :already_enabled} ->
-        {:ok, false}
+        :ok
 
       {:ok, {:error, reason}} ->
         {:error, reason}
@@ -280,27 +273,6 @@ defmodule WandererApp.Map.Maintenance do
 
       error ->
         error
-    end
-  end
-
-  # Legacy API calls pause an active map temporarily. A manually paused map stays paused.
-  def with_api_import(map_id, operation) do
-    with {:ok, automatic?} <- pause(map_id, true) do
-      result =
-        try do
-          operation.()
-        after
-          if import_writer?(map_id), do: release_import(map_id, self())
-        end
-
-      if automatic? do
-        case disable(map_id) do
-          :ok -> result
-          _ -> {:error, :resume_failed}
-        end
-      else
-        result
-      end
     end
   end
 
