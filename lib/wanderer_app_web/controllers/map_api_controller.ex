@@ -319,6 +319,56 @@ defmodule WandererAppWeb.MapAPIController do
                                      items: @map_connection_schema
                                    })
 
+  @map_import_options_schema %OpenApiSpex.Schema{
+    type: :object,
+    properties:
+      Map.new(WandererApp.Map.Operations.Transfer.Options.defaults(), fn
+        {:system_visibility, default} ->
+          {:system_visibility,
+           %OpenApiSpex.Schema{
+             type: :string,
+             enum: ["all", "visible", "invisible"],
+             default: default
+           }}
+
+        {key, default} ->
+          {key, %OpenApiSpex.Schema{type: :boolean, default: default}}
+      end)
+  }
+  @map_import_document_schema %OpenApiSpex.Schema{
+    type: :object,
+    description: "A v1, v2 or legacy map export. Other exported sections are accepted unchanged.",
+    required: ["systems"],
+    properties: %{
+      version: %OpenApiSpex.Schema{type: :integer, enum: [1, 2]},
+      systems: %OpenApiSpex.Schema{type: :array, items: %OpenApiSpex.Schema{type: :object}},
+      options: @map_import_options_schema
+    },
+    additionalProperties: true
+  }
+  @map_import_request_schema %OpenApiSpex.Schema{
+    oneOf: [
+      @map_import_document_schema,
+      %OpenApiSpex.Schema{
+        type: :object,
+        required: ["data"],
+        properties: %{data: @map_import_document_schema, options: @map_import_options_schema}
+      }
+    ],
+    example: %{
+      "data" => %{"version" => 2, "systems" => [%{"solar_system_id" => 30_000_142}]},
+      "options" => %{"overwrite_existing" => false}
+    }
+  }
+  @map_import_response_schema ApiSchemas.data_wrapper(%OpenApiSpex.Schema{
+                                type: :object,
+                                properties:
+                                  Map.new(
+                                    ~w(systems connections signatures comments structures hubs map_settings default_settings)a,
+                                    &{&1, %OpenApiSpex.Schema{type: :integer, minimum: 0}}
+                                  )
+                              })
+
   # -----------------------------------------------------------------
   # Helper functions for the API controller
   # -----------------------------------------------------------------
@@ -1355,6 +1405,56 @@ defmodule WandererAppWeb.MapAPIController do
         |> json(%{error: "Failed to export map"})
     end
   end
+
+  operation(:import_map,
+    summary: "Import map data",
+    tags: ["Map Transfers"],
+    description: """
+    Requires explicit maintenance mode. Call PUT /api/maps/{map_identifier}/maintenance,
+    then POST /api/maps/{map_identifier}/import, then DELETE /api/maps/{map_identifier}/maintenance
+    to reload and resume the map. GET /api/maps/{map_identifier}/maintenance returns its status.
+
+    Import on an active map returns HTTP 409 with code maintenance_required and changes no data.
+    Successful and failed imports leave maintenance enabled until explicitly disabled.
+    Existing scripts that imported directly into active maps must use this maintenance workflow.
+
+    Accepts a raw v1, v2 or legacy export, or a data/options wrapper, in one transaction.
+    Selected sections can be configured with options. Existing visible systems receive missing fields;
+    restored deleted systems take selected attributes from the file. overwrite_existing also replaces
+    populated fields on existing visible systems.
+    """,
+    parameters: [
+      map_identifier: [in: :path, type: :string, required: true, description: "Map UUID or slug"]
+    ],
+    request_body:
+      {"Map export and optional transfer options", "application/json", @map_import_request_schema,
+       required: true},
+    responses: [
+      ok:
+        ResponseSchemas.ok(
+          @map_import_response_schema,
+          "Imported record counts; maintenance remains enabled"
+        ),
+      bad_request: ResponseSchemas.bad_request("Invalid document or unsupported export version"),
+      unauthorized: ResponseSchemas.unauthorized(),
+      not_found: ResponseSchemas.not_found(),
+      conflict:
+        {"maintenance_required: enable maintenance before import; also returned while another maintenance operation is running",
+         "application/json",
+         %{
+           ApiSchemas.error_response()
+           | example: %{
+               "code" => "maintenance_required",
+               "error" => "Enable maintenance mode before importing map data."
+             }
+         }},
+      unprocessable_entity:
+        {"Map owner character could not be resolved", "application/json",
+         ApiSchemas.error_response()},
+      internal_server_error:
+        ResponseSchemas.internal_server_error("Import failed; transaction rolled back")
+    ]
+  )
 
   @doc """
   POST /api/maps/{map_identifier}/import

@@ -14,7 +14,7 @@
 
 ## Explicit API workflow
 
-All routes use `/api/maps/{map_identifier}` and the existing map API Bearer key. The identifier can be a map ID or slug. The three maintenance operations and their status schema are included in the existing OpenAPI documentation.
+All routes use `/api/maps/{map_identifier}` and the existing map API Bearer key. The identifier can be a map ID or slug. The three maintenance operations and their status schema are included in the existing OpenAPI documentation. `POST /import` also documents the explicit maintenance workflow, raw/wrapped export formats, transfer options, imported record counts and the HTTP 409 `maintenance_required` response.
 
 | Method and path | Behavior |
 | --- | --- |
@@ -155,6 +155,8 @@ PR #710 follow-up validation: the complete `mix test` run finished with 1,365 te
 Explicit maintenance API revision validation: the complete `mix test` run finished with 1,374 tests, zero failures, 66 excluded and 22 skipped. The selected import/maintenance regression run passed 68 tests, and the API/OpenAPI run passed 14 tests. Formatting checks pass for every Elixir file changed by this revision.
 
 Deleted-system restoration revision: the updated regression test failed against the old implementation because the saved name was retained instead of the changed document name. After the fix, the transfer and maintenance API suites pass 24 tests with zero failures. Coverage includes changed metadata/coordinates, clearing a selected field, repeated-import idempotency, and restoring visibility/position with metadata excluded. Formatting checks pass for the changed Elixir files.
+
+Import OpenAPI follow-up validation: 15 OpenAPI and maintenance API tests pass with zero failures, including a check that the import operation exposes its maintenance steps, request formats and conflict response example. The PR description now explicitly calls out the import API workflow change for existing scripts.
 
 ### Cache microbenchmark for PR #710 follow-up
 
