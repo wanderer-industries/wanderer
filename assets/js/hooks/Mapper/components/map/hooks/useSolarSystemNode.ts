@@ -6,10 +6,11 @@ import { useMapGetOption } from '@/hooks/Mapper/mapRootProvider/hooks/api';
 import { useMapState } from '@/hooks/Mapper/components/map/MapProvider';
 import { useDoubleClick } from '@/hooks/Mapper/hooks/useDoubleClick';
 import { Regions, REGIONS_MAP, SPACE_TO_CLASS } from '@/hooks/Mapper/constants';
+import { supportsDrifters, getSystemClassStyles } from '@/hooks/Mapper/components/map/helpers';
 import { isWormholeSpace } from '@/hooks/Mapper/components/map/helpers/isWormholeSpace';
-import { getSystemClassStyles } from '@/hooks/Mapper/components/map/helpers';
 import { sortWHClasses } from '@/hooks/Mapper/helpers';
 import { CharacterTypeRaw, OutCommand, PingType, SystemSignature, WormholeDataRaw } from '@/hooks/Mapper/types';
+import { DrifterPresence } from '@/hooks/Mapper/utils/labelsManager';
 import { useUnsplashedSignatures } from './useUnsplashedSignatures';
 import { useSystemName } from './useSystemName';
 import { LabelInfo, useLabelsInfo } from './useLabelsInfo';
@@ -27,6 +28,8 @@ export interface SolarSystemNodeVars {
   systemName: string;
   customName?: string | null;
   labelCustom: string | null;
+  drifters: DrifterPresence | null;
+  driftersUpdatedAt: string | null;
   isShattered: boolean;
   tag?: string | null;
   status?: number;
@@ -133,11 +136,15 @@ export const useSolarSystemNode = (props: NodeProps<MapSolarSystemType>): SolarS
 
   const linkedSigPrefix = useMemo(() => (linkedSigEveId ? linkedSigEveId.split('-')[0] : null), [linkedSigEveId]);
 
-  const { labelsInfo, labelCustom } = useLabelsInfo({
+  const { labelsInfo, labelCustom, drifters, driftersUpdatedAt } = useLabelsInfo({
     labels,
     linkedSigPrefix,
     isShowLinkedSigId,
   });
+
+  const isDrifterSupported = supportsDrifters(system_class, is_shattered);
+  const nodeDrifters = isDrifterSupported ? drifters : null;
+  const nodeDriftersUpdatedAt = isDrifterSupported ? driftersUpdatedAt : null;
 
   const hasUserCharacters = useMemo(
     () => charactersInSystem.some(x => userCharacters.includes(x.eve_id)),
@@ -195,6 +202,8 @@ export const useSolarSystemNode = (props: NodeProps<MapSolarSystemType>): SolarS
     systemName,
     customName,
     labelCustom,
+    drifters: nodeDrifters,
+    driftersUpdatedAt: nodeDriftersUpdatedAt,
     isShattered: is_shattered,
     tag,
     status,

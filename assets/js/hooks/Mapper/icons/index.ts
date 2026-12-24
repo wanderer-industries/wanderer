@@ -1,3 +1,4 @@
+export * from './DrifterIcon';
 export * from './MapDeleteIcon';
 export * from './MapAddIcon';
 export * from './MapUserAddIcon';

@@ -1,0 +1,26 @@
+.DrifterIndicator {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.DrifterContent {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.DrifterIcon {
+  width: var(--rf-node-drifter-icon-size, 11px);
+  height: var(--rf-node-drifter-icon-size, 11px);
+  flex-shrink: 0;
+}
+
+.MultipleBadge {
+  color: #ef2e2e;
+  font-size: var(--rf-node-drifter-plus-font-size, 10px);
+  font-weight: 800;
+  line-height: 1;
+  margin-left: 1px;
+  text-shadow: 0 0 2px rgb(0 0 0 / 80%);
+}
