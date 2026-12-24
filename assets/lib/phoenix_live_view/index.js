@@ -7,6 +7,7 @@ import live_select from 'live_select';
 import topbar from 'topbar';
 
 import customHooks from '../../js/hooks';
+import { applyGlobalUiScale } from '../../js/hooks/Mapper/mapRootProvider/uiScale';
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute('content');
 
@@ -96,6 +97,10 @@ window.addEventListener('phx:fade-out-flash', e => {
       liveSocket.execJS(el, el.getAttribute(targetAttr));
     }
   });
+});
+
+window.addEventListener('phx:ui_scale_updated', e => {
+  applyGlobalUiScale(e.detail?.ui_scale);
 });
 
 // connect if there are any LiveViews on the page

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Widget } from '@/hooks/Mapper/components/mapInterface/components';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
+import { getUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 import { sortCharacters } from '@/hooks/Mapper/components/mapInterface/helpers/sortCharacters';
 import { useMapCheckPermissions, useMapGetOption } from '@/hooks/Mapper/mapRootProvider/hooks/api';
 import { UserPermission } from '@/hooks/Mapper/types/permissions';
@@ -12,9 +13,11 @@ import clsx from 'clsx';
 
 export const LocalCharacters = () => {
   const {
+    uiScale,
     data: { characters, userCharacters, selectedSystems },
     storedSettings: { settingsLocal, settingsLocalUpdate },
   } = useMapRootState();
+  const scaleFactor = getUiScaleFactor(uiScale);
 
   const [systemId] = selectedSystems;
   const restrictOfflineShowing = useMapGetOption('restrict_offline_showing');
@@ -80,7 +83,7 @@ export const LocalCharacters = () => {
       {showList && (
         <LocalCharactersList
           items={sorted}
-          itemSize={settingsLocal.compact ? 26 : 41}
+          itemSize={Math.round((settingsLocal.compact ? 26 : 41) * scaleFactor)}
           itemTemplate={itemTemplate}
           containerClassName={clsx(
             'w-full h-full overflow-x-hidden overflow-y-auto custom-scrollbar select-none',

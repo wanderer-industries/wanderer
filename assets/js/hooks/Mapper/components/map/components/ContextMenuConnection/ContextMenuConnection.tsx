@@ -75,7 +75,7 @@ export const ContextMenuConnection: React.FC<ContextMenuConnectionProps> = ({
 
     return [
       {
-        className: clsx(classes.FastActions, '!h-[54px]'),
+        className: clsx(classes.FastActions, '!h-[3.375rem]'),
         template: () => {
           return <LifetimeActionsWrapper lifetime={edge.data?.time_status} onChangeLifetime={onChangeTimeState} />;
         },
@@ -83,7 +83,7 @@ export const ContextMenuConnection: React.FC<ContextMenuConnectionProps> = ({
       ...(!isFrigateSize
         ? [
             {
-              className: clsx(classes.FastActions, '!h-[54px]'),
+              className: clsx(classes.FastActions, '!h-[3.375rem]'),
               template: () => {
                 return (
                   <MassStatusActionsWrapper
@@ -96,7 +96,7 @@ export const ContextMenuConnection: React.FC<ContextMenuConnectionProps> = ({
           ]
         : []),
       {
-        className: clsx(classes.FastActions, '!h-[64px]'),
+        className: clsx(classes.FastActions, '!h-[4rem]'),
         template: () => {
           return (
             <ShipSizeActionsWrapper shipSize={edge.data?.ship_size_type} onChangeShipSize={onChangeShipSizeStatus} />
@@ -138,7 +138,7 @@ export const ContextMenuConnection: React.FC<ContextMenuConnectionProps> = ({
 
   return (
     <>
-      <ContextMenu model={items} ref={contextMenuRef} onHide={onHide} breakpoint="767px" className="!w-[250px]" />
+      <ContextMenu model={items} ref={contextMenuRef} onHide={onHide} breakpoint="767px" className="!w-[15.625rem]" />
     </>
   );
 };

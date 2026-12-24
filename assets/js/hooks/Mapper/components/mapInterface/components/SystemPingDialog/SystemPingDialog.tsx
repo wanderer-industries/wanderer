@@ -49,7 +49,7 @@ export const SystemPingDialog = ({ systemId, type, visible, setVisible }: System
   return (
     <Dialog
       header={
-        <div className="flex gap-1 text-[13px] items-center text-stone-300">
+        <div className="flex gap-1 text-[0.8125rem] items-center text-stone-300">
           <div>Ping:{` `}</div>
           <div
             className={clsx({
@@ -58,12 +58,12 @@ export const SystemPingDialog = ({ systemId, type, visible, setVisible }: System
           >
             {PING_TITLES[type]}
           </div>
-          <div className="text-[11px]">in</div> <SystemView systemId={systemId} className="relative top-[1px]" />
+          <div className="text-[0.6875rem]">in</div> <SystemView systemId={systemId} className="relative top-[1px]" />
         </div>
       }
       visible={visible}
       draggable={true}
-      style={{ width: '450px' }}
+      style={{ width: '28.125rem', maxWidth: '95vw' }}
       onShow={onShow}
       onHide={() => {
         if (!visible) {
@@ -76,7 +76,7 @@ export const SystemPingDialog = ({ systemId, type, visible, setVisible }: System
       <form onSubmit={handleSave}>
         <div className="flex flex-col gap-3 px-2">
           <div className="flex flex-col gap-1">
-            <label className="text-[11px]" htmlFor="username">
+            <label className="text-[0.6875rem]" htmlFor="username">
               Message
             </label>
             <InputTextarea

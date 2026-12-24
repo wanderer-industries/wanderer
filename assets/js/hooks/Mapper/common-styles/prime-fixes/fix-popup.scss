@@ -1,8 +1,8 @@
 .p-confirm-popup {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  @apply p-[12px];
+  gap: 0.375rem;
+  @apply p-[0.75rem];
 
   &::before, &::after {
     display: none;
@@ -24,12 +24,12 @@
   }
 
   .p-confirm-popup-icon {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   .p-confirm-popup-message {
     @apply m-0;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .p-confirm-popup-reject.p-button-sm,
@@ -37,8 +37,8 @@
     @apply px-1.5 py-1 m-0;
 
     & > span {
-      font-size: 12px;
-      line-height: 12px;
+      font-size: 0.75rem;
+      line-height: 0.75rem;
     }
   }
 

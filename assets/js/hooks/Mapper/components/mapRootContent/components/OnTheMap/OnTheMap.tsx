@@ -2,6 +2,7 @@ import classes from './OnTheMap.module.scss';
 import { Sidebar } from 'primereact/sidebar';
 import { useMemo, useState } from 'react';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
+import { getUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 import { sortCharacters } from '@/hooks/Mapper/components/mapInterface/helpers/sortCharacters.ts';
 import { VirtualScroller, VirtualScrollerTemplateOptions } from 'primereact/virtualscroller';
 import clsx from 'clsx';
@@ -46,7 +47,9 @@ export const OnTheMap = ({ show, onHide }: OnTheMapProps) => {
   const {
     data: { characters, userCharacters },
     storedSettings: { settingsOnTheMap, settingsOnTheMapUpdate },
+    uiScale,
   } = useMapRootState();
+  const scaleFactor = getUiScaleFactor(uiScale);
 
   const [searchVal, setSearchVal] = useState('');
 
@@ -158,7 +161,7 @@ export const OnTheMap = ({ show, onHide }: OnTheMapProps) => {
 
         <VirtualScroller
           items={sorted}
-          itemSize={41}
+          itemSize={Math.round(42 * scaleFactor)}
           itemTemplate={itemTemplate}
           className={clsx(
             classes.VirtualScroller,

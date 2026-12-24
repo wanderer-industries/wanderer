@@ -1,6 +1,6 @@
 .view {
   position: relative;
-  min-height: 700px;
+  min-height: 43.75rem;
   padding: 2rem 0;
   @apply bg-transparent;
 }
@@ -10,7 +10,7 @@
   padding: 0 1.5rem;
   @apply text-stone-100;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.38em;
   text-align: center;
@@ -32,7 +32,7 @@
 .viewport {
   width: fit-content;
   min-width: 0;
-  max-width: calc(100% - 262px);
+  max-width: calc(100% - 16.375rem);
   flex: none;
   overflow-x: auto;
   padding-bottom: 1.5rem;
@@ -41,7 +41,7 @@
 }
 
 .viewport::-webkit-scrollbar {
-  height: 8px;
+  height: 0.5rem;
   background: transparent;
 }
 
@@ -64,14 +64,14 @@
   display: flex;
   width: max-content;
   align-items: stretch;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .characterCard {
   position: relative;
   display: flex;
-  width: 250px;
-  height: 630px;
+  width: 15.625rem;
+  height: 39.375rem;
   flex: none;
   flex-direction: column;
   cursor: pointer;
@@ -83,8 +83,8 @@
 
 .addCard {
   display: flex;
-  width: 250px;
-  height: 630px;
+  width: 15.625rem;
+  height: 39.375rem;
   flex: none;
   flex-direction: column;
   text-align: left;
@@ -100,7 +100,7 @@
   padding: 0 0.5rem;
   @apply bg-black/75 text-stone-200;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   box-shadow: 0 1px 0 rgb(255 255 255 / 10%);
@@ -171,7 +171,7 @@
 
 .portraitFrame {
   position: relative;
-  height: 250px;
+  height: 15.625rem;
   overflow: hidden;
   margin: 0.5rem;
   @apply border-white/15 bg-black;
@@ -236,7 +236,7 @@
   border-bottom-width: 1px;
   border-bottom-style: solid;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .detailRow {
@@ -261,7 +261,7 @@
 .shipPanel {
   position: relative;
   display: flex;
-  height: 142px;
+  height: 8.875rem;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -308,7 +308,7 @@
   padding: 0 0.5rem;
   @apply text-stone-200;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 11px;
+  font-size: 0.6875rem;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -320,7 +320,7 @@
   bottom: 0;
   left: 0.5rem;
   display: flex;
-  height: 58px;
+  height: 3.625rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -330,7 +330,7 @@
   border-top-width: 1px;
   border-top-style: solid;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 11px;
+  font-size: 0.6875rem;
   text-align: center;
 }
 

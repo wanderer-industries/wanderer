@@ -36,7 +36,7 @@ interface JumpShipGroupOption {
 const renderShipGroup = ({ label }: JumpShipGroupOption) => {
   return (
     <div className="flex items-center gap-2 py-1">
-      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-sky-300">{label}</span>
+      <span className="shrink-0 text-[0.6875rem] font-semibold uppercase tracking-wide text-sky-300">{label}</span>
       <span className="h-px flex-1 bg-neutral-700" />
     </div>
   );
@@ -236,7 +236,7 @@ export const JumpPlanner = ({ visible, initialSystem, onHide }: JumpPlannerProps
 
   return (
     <Sidebar
-      className={clsx(classes.Sidebar, 'w-[600px] !p-0 bg-neutral-900')}
+      className={clsx(classes.Sidebar, 'w-[37.5rem] max-w-[95vw] !p-0 bg-neutral-900')}
       visible={visible}
       position="right"
       onShow={handleShow}

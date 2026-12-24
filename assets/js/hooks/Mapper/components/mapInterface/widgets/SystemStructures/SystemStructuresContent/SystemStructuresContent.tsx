@@ -128,7 +128,7 @@ export const SystemStructuresContent: React.FC<SystemStructuresContentProps> = (
             <Column
               body={(rowData: StructureItem) => (
                 <i
-                  className={clsx(PrimeIcons.PENCIL, 'text-[14px] cursor-pointer')}
+                  className={clsx(PrimeIcons.PENCIL, 'text-[0.875rem] cursor-pointer')}
                   title="Edit"
                   onClick={() => {
                     setEditingItem(rowData);

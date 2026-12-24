@@ -33,9 +33,9 @@ export const getLogo = (type: WdEveEntityPortraitType, eveId: string | number) =
 const getSize = (size: WdEveEntityPortraitSize) => {
   switch (size) {
     case WdEveEntityPortraitSize.w18:
-      return 'min-w-[18px] min-h-[18px] w-[18px] h-[18px]';
+      return 'min-w-[1.125rem] min-h-[1.125rem] w-[1.125rem] h-[1.125rem]';
     case WdEveEntityPortraitSize.w33:
-      return 'min-w-[33px] min-h-[33px] w-[33px] h-[33px]';
+      return 'min-w-[2.0625rem] min-h-[2.0625rem] w-[2.0625rem] h-[2.0625rem]';
     default:
       return '';
   }

@@ -2,8 +2,8 @@
   <div class="page-content">
     <div class="container-fluid px-[0.625rem]">
       <div class="grid grid-cols-1 pb-6">
-        <div class="md:flex items-center justify-between px-[2px]">
-          <h4 class="text-[18px] font-medium text-gray-800 mb-sm-0 grow dark:text-gray-100 mb-2 md:mb-0">
+        <div class="md:flex items-center justify-between px-[0.125rem]">
+          <h4 class="text-[1.125rem] font-medium text-gray-800 mb-sm-0 grow dark:text-gray-100 mb-2 md:mb-0">
             Administration
           </h4>
           <.link :if={@map_subscriptions_enabled?} phx-click="authorize">
@@ -146,7 +146,7 @@
               <.table id="invites" rows={@invites} class="!max-h-[40vh] !overflow-y-auto">
                 <:col :let={invite} label="Link">
                   <div class="flex items-center">
-                    <div class="w-[200px] no-wrap truncate">
+                    <div class="w-[12.5rem] no-wrap truncate">
                       {get_invite_link(@uri, invite.token)}
                     </div>
                     <.button
@@ -156,7 +156,7 @@
                       data-url={get_invite_link(@uri, invite.token)}
                     >
                       Copy
-                      <div class="absolute w-[100px] !mr-[-170px] link-copied hidden">
+                      <div class="absolute w-[6.25rem] !mr-[-10.625rem] link-copied hidden">
                         Link copied
                       </div>
                     </.button>
@@ -197,7 +197,7 @@
                 class="!max-h-[40vh] !overflow-y-auto"
               >
                 <:col :let={stat} label="Pool">
-                  <div class="w-[200px] no-wrap truncate">{stat.title}</div>
+                  <div class="w-[12.5rem] no-wrap truncate">{stat.title}</div>
                 </:col>
                 <:col :let={stat} label="Active">
                   <div :if={stat.id == @active_tracking_pool}>true</div>
@@ -332,7 +332,7 @@
   <.modal
     :if={@live_action in [:add_invite_link]}
     title="New Invite"
-    class="!w-[500px]"
+    class="!w-[min(31.25rem,calc(100vw-2rem))]"
     id="add_invite_link_modal"
     show
     on_cancel={JS.patch(~p"/admin")}
@@ -341,7 +341,7 @@
       <.input
         type="select"
         field={f[:type]}
-        class="select h-8 min-h-[10px] !pt-1 !pb-1 text-sm bg-neutral-900"
+        class="select h-8 min-h-[0.625rem] !pt-1 !pb-1 text-sm bg-neutral-900"
         wrapper_class="mt-2"
         label="Type"
         options={
@@ -352,7 +352,7 @@
       <.input
         type="select"
         field={f[:valid_until]}
-        class="select h-8 min-h-[10px] !pt-1 !pb-1 text-sm bg-neutral-900"
+        class="select h-8 min-h-[0.625rem] !pt-1 !pb-1 text-sm bg-neutral-900"
         wrapper_class="mt-2"
         label="Valid"
         options={Enum.map(@valid_types, fn valid_type -> {valid_type.label, valid_type.id} end)}

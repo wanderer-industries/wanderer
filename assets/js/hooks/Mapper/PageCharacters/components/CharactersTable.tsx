@@ -74,7 +74,7 @@ export const CharactersTable = ({
       </button>
 
       <div className={clsx('custom-scrollbar', styles.tableViewport)}>
-        <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[53.75rem] border-collapse text-left text-sm">
           <thead className={styles.tableHeader}>
             <tr>
               <th className="w-10 px-1 py-2 text-center font-medium">

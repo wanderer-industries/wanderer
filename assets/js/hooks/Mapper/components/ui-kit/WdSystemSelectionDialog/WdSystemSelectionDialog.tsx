@@ -26,7 +26,7 @@ export const WdSystemSelectionDialog = ({
       header={title}
       visible={visible}
       draggable={false}
-      className="h-[460px] w-[420px]"
+      className="h-[28.75rem] w-[26.25rem]"
       contentClassName="min-h-0 flex-1 overflow-hidden !p-0"
       onHide={onHide}
     >

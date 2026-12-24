@@ -37,7 +37,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
 
     ~H"""
     <section class="min-w-0">
-      <div class="mb-2 flex h-5 items-center gap-2 text-[10px] font-medium uppercase tracking-[0.16em]">
+      <div class="mb-2 flex h-5 items-center gap-2 text-[0.625rem] font-medium uppercase tracking-[0.16em]">
         <span class="text-orange-200">{@number}</span>
         <span class="min-w-0 truncate text-neutral-300" title={@scopes_path}>
           {@scopes_path}
@@ -201,14 +201,14 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
         type="button"
         phx-click="open_acl"
         phx-value-data={acl.id}
-        class="max-w-28 truncate border border-neutral-700 bg-neutral-950/60 px-1.5 py-0.5 text-left text-[11px] text-neutral-300 transition-colors hover:border-orange-300/50 hover:bg-orange-300/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-300"
+        class="max-w-28 truncate border border-neutral-700 bg-neutral-950/60 px-1.5 py-0.5 text-left text-[0.6875rem] text-neutral-300 transition-colors hover:border-orange-300/50 hover:bg-orange-300/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-300"
         title={acl.name}
       >
         {acl.name}
       </button>
       <span
         :if={@hidden_count > 0}
-        class="border border-neutral-700 bg-neutral-950/60 px-1.5 py-0.5 text-[11px] text-neutral-300"
+        class="border border-neutral-700 bg-neutral-950/60 px-1.5 py-0.5 text-[0.6875rem] text-neutral-300"
       >
         +{@hidden_count}
       </span>
@@ -230,7 +230,7 @@ defmodule WandererAppWeb.Maps.MapCardVariants do
     ~H"""
     <span
       class={[
-        "inline-flex h-7 items-center text-[10px] font-medium tracking-[0.16em]",
+        "inline-flex h-7 items-center text-[0.625rem] font-medium tracking-[0.16em]",
         @has_active_characters && "text-orange-200",
         not @has_active_characters && "text-neutral-500"
       ]}

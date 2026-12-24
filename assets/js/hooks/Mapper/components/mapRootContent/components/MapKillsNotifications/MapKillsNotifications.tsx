@@ -11,8 +11,8 @@ export interface MapKillsNotificationsProps {}
 export const MapKillsNotifications: FC<MapKillsNotificationsProps> = () => {
   const { toastRef, hasPing, isShowMenu, pingsPlacement } = useMapKillsNotifications();
   const hasRightTopPing = hasPing && pingsPlacement === PingsPlacement.rightTop;
-  const topOffsetClass = hasRightTopPing ? '!top-[156px]' : '!top-[56px]';
-  const rightOffsetClass = isShowMenu ? '!right-[20px]' : '!right-[64px]';
+  const topOffsetClass = hasRightTopPing ? '!top-[9.75rem]' : '!top-[3.5rem]';
+  const rightOffsetClass = isShowMenu ? '!right-[1.25rem]' : '!right-[4rem]';
 
   return (
     <Toast

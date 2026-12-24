@@ -1,5 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" class="dark">
+<% ui_scale =
+  case assigns[:current_user] do
+    %{ui_scale: scale} when is_integer(scale) and scale >= 50 and scale <= 200 -> scale
+    _ -> 100
+  end %>
+<html
+  lang="en"
+  data-theme="dark"
+  class="dark"
+  data-ui-scale={ui_scale}
+  data-user-id={assigns[:current_user] && assigns[:current_user].id}
+  style={"--wanderer-ui-scale: #{ui_scale / 100};"}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

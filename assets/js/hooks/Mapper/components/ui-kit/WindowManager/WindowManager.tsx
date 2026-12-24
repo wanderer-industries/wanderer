@@ -372,7 +372,11 @@ export const WindowManager: React.FC<WindowManagerProps> = ({
     const handleResize = () => {
       const container = containerRef.current;
       const { windows } = ref.current;
-      if (!container) {
+      if (!container || container.clientWidth === 0 || container.clientHeight === 0) {
+        return;
+      }
+
+      if (container.clientWidth === refPrevSize.current.w && container.clientHeight === refPrevSize.current.h) {
         return;
       }
 
@@ -432,9 +436,16 @@ export const WindowManager: React.FC<WindowManagerProps> = ({
 
     const tid = setTimeout(handleResize, 10);
     window.addEventListener('resize', handleResize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && containerRef.current ? new ResizeObserver(handleResize) : null;
+    if (resizeObserver && containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+
     return () => {
       clearTimeout(tid);
       window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
     };
   }, []);
 

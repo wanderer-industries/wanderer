@@ -105,7 +105,7 @@ export const EveCharacterCard = ({
               tabIndex={toolbarVisible ? 0 : -1}
               onClick={() => onAuthorize(character)}
             >
-              <i className="pi pi-refresh text-[11px]" aria-hidden="true" />
+              <i className="pi pi-refresh text-[0.6875rem]" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -115,7 +115,10 @@ export const EveCharacterCard = ({
               tabIndex={toolbarVisible ? 0 : -1}
               onClick={() => onDelete(character)}
             >
-              <i className={clsx('pi text-[11px]', deleting ? 'pi-spin pi-spinner' : 'pi-times')} aria-hidden="true" />
+              <i
+                className={clsx('pi text-[0.6875rem]', deleting ? 'pi-spin pi-spinner' : 'pi-times')}
+                aria-hidden="true"
+              />
             </button>
           </div>
         </div>
@@ -154,7 +157,7 @@ export const EveCharacterCard = ({
               position={TooltipPosition.top}
             >
               <span className={styles.tokenStatus}>
-                <span className="mb-[2px] font-mono text-[9px] uppercase leading-none tracking-[0.08em]">
+                <span className="mb-[0.125rem] font-mono text-[0.5625rem] uppercase leading-none tracking-[0.08em]">
                   Token needs refresh
                 </span>
                 <i className="pi pi-exclamation-triangle text-lg leading-none" aria-hidden="true" />
@@ -168,7 +171,7 @@ export const EveCharacterCard = ({
               position={TooltipPosition.top}
             >
               <span className={styles.onlineStatus}>
-                <span className="font-mono text-[11px] uppercase leading-none tracking-[0.08em]">Online</span>
+                <span className="font-mono text-[0.6875rem] uppercase leading-none tracking-[0.08em]">Online</span>
                 <i className="pi pi-wifi text-sm leading-none" aria-hidden="true" />
               </span>
             </WdTooltipWrapper>

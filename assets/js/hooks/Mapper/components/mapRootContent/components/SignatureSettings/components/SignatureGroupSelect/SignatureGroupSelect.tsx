@@ -17,7 +17,7 @@ const renderSignatureTemplate = option => {
 
   return (
     <div className="flex gap-2 items-center">
-      <span className="w-[20px] mt-[1px] flex justify-center items-center">
+      <span className="w-[1.25rem] mt-[1px] flex justify-center items-center">
         {renderIcon(
           { group: option.label } as SystemSignature,
           option.label === SignatureGroup.CosmicSignature ? { w: 10, h: 10 } : { w: 16, h: 16 },

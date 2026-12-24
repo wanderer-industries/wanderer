@@ -64,14 +64,14 @@ export const PassageCard = ({
                 <SystemView
                   showCustomName
                   systemId={source}
-                  className="select-none text-center !text-[12px]"
+                  className="select-none text-center !text-[0.75rem]"
                   hideRegion
                 />
-                <span className="pi pi-angle-double-right text-stone-500 text-[15px]"></span>
+                <span className="pi pi-angle-double-right text-stone-500 text-[0.9375rem]"></span>
                 <SystemView
                   showCustomName
                   systemId={target}
-                  className="select-none text-center !text-[12px]"
+                  className="select-none text-center !text-[0.75rem]"
                   hideRegion
                 />
               </div>
@@ -80,7 +80,7 @@ export const PassageCard = ({
             <div
               className={clsx(
                 'transition-all transform ease-in duration-200',
-                'pi text-stone-500 text-[15px] w-[35px] h-[33px] !flex items-center justify-center border rounded-[6px]',
+                'pi text-stone-500 text-[0.9375rem] w-[2.1875rem] h-[2.0625rem] !flex items-center justify-center border rounded-[6px]',
                 {
                   ['pi-angle-double-right !text-orange-400 border-orange-400 hover:bg-orange-400/30']: from,
                   ['pi-angle-double-left !text-stone-500/70 border-stone-500/70 hover:bg-stone-500/30']: !from,
@@ -124,7 +124,7 @@ export const PassageCard = ({
                   />
                   <WdImgButton
                     tooltip={{ position: TooltipPosition.top, content: 'Open Eve Who' }}
-                    className={clsx('pi pi-user', '!text-[12px] relative top-[-1px]')}
+                    className={clsx('pi pi-user', '!text-[0.75rem] relative top-[-1px]')}
                     onClick={handleOpenEveWho}
                   />
                 </div>
@@ -169,7 +169,7 @@ export const PassageCard = ({
                   <div
                     className={clsx(
                       'transition-all transform ease-in duration-200 cursor-pointer',
-                      'pi text-stone-500 text-[17px] w-[33px] h-[32px] !flex items-center justify-center border rounded-[2px]',
+                      'pi text-stone-500 text-[1.0625rem] w-[2.0625rem] h-[2rem] !flex items-center justify-center border rounded-[2px]',
                       'pi-cog text-stone-200/80 hover:!text-orange-400 border-stone-500/70 hover:!border-orange-400 bg-stone-800/70',
                     )}
                     onClick={handleEdit}

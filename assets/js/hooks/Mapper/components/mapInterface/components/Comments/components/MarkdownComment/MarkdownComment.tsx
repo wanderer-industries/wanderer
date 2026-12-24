@@ -50,7 +50,7 @@ export const MarkdownComment = ({ text, time, characterEveId, id }: MarkdownComm
         labelClassName="mb-[3px]"
         className={clsx(
           'p-1 bg-stone-700/20',
-          'text-[12px] leading-[1.2] text-stone-300 break-words',
+          'text-[0.75rem] leading-[1.2] text-stone-300 break-words',
           'bg-gradient-to-r from-stone-600/40 via-stone-600/10 to-stone-600/0',
         )}
         onMouseEnter={handleMouseEnter}
@@ -64,7 +64,7 @@ export const MarkdownComment = ({ text, time, characterEveId, id }: MarkdownComm
             </div>
 
             <WdTransition active={hovered} timeout={100}>
-              <div className="text-stone-500 max-h-[12px]">
+              <div className="text-stone-500 max-h-[0.75rem]">
                 {!hovered && <TimeAgo timestamp={time} />}
                 {hovered && (
                   <div>

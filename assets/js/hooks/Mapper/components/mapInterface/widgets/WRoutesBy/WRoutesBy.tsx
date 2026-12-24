@@ -151,7 +151,7 @@ export const WRoutesBy = ({ type = 'blueLoot', title = 'Routes By' }: WRoutesByP
                 value={securityType}
                 options={ROUTES_BY_SECURITY_OPTIONS}
                 onChange={e => settingsRoutesByUpdate(prev => ({ ...prev, scope: e.value as RoutesByScopeType }))}
-                className="w-[90px] [&_span]:!text-[12px]"
+                className="w-[5.625rem] [&_span]:!text-[0.75rem]"
               />
             )}
             <Dropdown
@@ -159,7 +159,7 @@ export const WRoutesBy = ({ type = 'blueLoot', title = 'Routes By' }: WRoutesByP
               itemTemplate={e => (
                 <div className="flex items-center gap-2">
                   {e.icon && <img src={e.icon} height="18" width="18" />}
-                  <span className="text-[12px]">{e.label}</span>
+                  <span className="text-[0.75rem]">{e.label}</span>
                 </div>
               )}
               valueTemplate={e => {
@@ -169,7 +169,7 @@ export const WRoutesBy = ({ type = 'blueLoot', title = 'Routes By' }: WRoutesByP
 
                 if (compactMiddle) {
                   return (
-                    <div className="flex items-center gap-2 min-w-[50px]">
+                    <div className="flex items-center gap-2 min-w-[3.125rem]">
                       {e.icon ? <img src={e.icon} height="18" width="18" /> : <span>{e.label}</span>}
                     </div>
                   );
@@ -178,15 +178,15 @@ export const WRoutesBy = ({ type = 'blueLoot', title = 'Routes By' }: WRoutesByP
                 return (
                   <div className="flex items-center gap-2">
                     {e.icon && <img src={e.icon} height="18" width="18" />}
-                    <span className="text-[12px]">{e.label}</span>
+                    <span className="text-[0.75rem]">{e.label}</span>
                   </div>
                 );
               }}
               options={routesByOptions}
               onChange={e => settingsRoutesByUpdate(prev => ({ ...prev, type: e.value as RoutesByCategoryType }))}
               className={clsx({
-                ['w-[130px]']: !compactMiddle,
-                ['w-[65px]']: compactMiddle,
+                ['w-[8.125rem]']: !compactMiddle,
+                ['w-[4.0625rem]']: compactMiddle,
               })}
             />
           </div>

@@ -197,19 +197,19 @@ defmodule WandererAppWeb.CoreComponents do
           <.icon
             :if={@kind == :info}
             name="hero-information-circle"
-            class="h-5 !w-[50px] text-blue-500"
+            class="h-5 !w-[3.125rem] text-blue-500"
           />
           <.icon
             :if={@kind == :warning}
             name="hero-exclamation-triangle"
-            class="h-5 !w-[50px] text-orange-500"
+            class="h-5 !w-[3.125rem] text-orange-500"
           />
-          <.icon :if={@kind == :error} name="hero-x-circle" class="h-5 !w-[50px] text-red-500" />
+          <.icon :if={@kind == :error} name="hero-x-circle" class="h-5 !w-[3.125rem] text-red-500" />
           <span :if={@kind == :loading} class="loading loading-ring loading-md"></span> {msg}
         </div>
       </div>
       <button type="button" class="flex items-center" aria-label={gettext("close")}>
-        <.icon name="hero-x-mark-solid" class="h-5 !w-[50px] opacity-40 group-hover:opacity-70" />
+        <.icon name="hero-x-mark-solid" class="h-5 !w-[3.125rem] opacity-40 group-hover:opacity-70" />
       </button>
     </div>
     """
@@ -385,10 +385,7 @@ defmodule WandererAppWeb.CoreComponents do
       |> assign(:disabled, assigns[:rest][:disabled] || false)
 
     ~H"""
-    <div
-      phx-feedback-for={@name}
-      class={["form-control mt-2", @disabled && "opacity-50"]}
-    >
+    <div phx-feedback-for={@name} class={["form-control mt-2", @disabled && "opacity-50"]}>
       <label class={["inputContainer", @disabled && "cursor-not-allowed"]} for={@id}>
         <span>{@label}</span>
         <div></div>
@@ -425,12 +422,10 @@ defmodule WandererAppWeb.CoreComponents do
               >
                 <svg
                   :if={@checked}
-                  width="14"
-                  height="14"
                   viewBox="0 0 14 14"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
-                  class="p-icon p-checkbox-icon"
+                  class="p-icon p-checkbox-icon w-[0.875rem] h-[0.875rem]"
                   aria-hidden="true"
                   data-pc-section="icon"
                 >

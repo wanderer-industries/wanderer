@@ -71,7 +71,7 @@ export const WdLifetimeSelector = ({
             tooltipOptions={BUILT_IN_TOOLTIP_OPTIONS}
             size="small"
             className={clsx(
-              `py-[1px] justify-center min-w-auto w-auto border-0 text-[12px] font-bold leading-[20px]`,
+              `py-[1px] justify-center min-w-auto w-auto border-0 text-[0.75rem] font-bold leading-[1.25rem]`,
               { [x.inactiveClassName]: lifetime !== x.id },
               x.className,
             )}

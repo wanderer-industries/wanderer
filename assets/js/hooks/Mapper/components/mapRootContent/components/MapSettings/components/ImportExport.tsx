@@ -306,7 +306,7 @@ export const ImportExport = () => {
           />
         </div>
 
-        <span className="text-stone-500 text-[12px]">
+        <span className="text-stone-500 text-[0.75rem]">
           *Will read map settings from clipboard. Be careful it could overwrite current settings.
         </span>
       </div>
@@ -323,7 +323,7 @@ export const ImportExport = () => {
           />
         </div>
 
-        <span className="text-stone-500 text-[12px]">*Will save map settings to clipboard.</span>
+        <span className="text-stone-500 text-[0.75rem]">*Will save map settings to clipboard.</span>
       </div>
 
       <div className="border-b-2 border-dotted border-stone-700/50 h-px" />
@@ -355,7 +355,7 @@ export const ImportExport = () => {
           onChange={e => setIncludeSignatures(!!e.checked)}
         />
 
-        <span className="text-stone-500 text-[12px]">
+        <span className="text-stone-500 text-[0.75rem]">
           *Map contents - systems, connections and signatures - as a file. Import adds what is missing, systems already
           on the map are left untouched.
         </span>
@@ -365,11 +365,11 @@ export const ImportExport = () => {
         header="Import map"
         visible={pendingImport != null}
         draggable={false}
-        className="w-[420px]"
+        className="w-[26.25rem] max-w-[95vw]"
         onHide={() => setPendingImport(null)}
       >
         <div className="flex flex-col gap-3">
-          <span className="text-stone-200 text-[13px]">
+          <span className="text-stone-200 text-[0.8125rem]">
             This adds up to {pendingImport?.systems} systems, {pendingImport?.connections} connections and{' '}
             {includeSignatures ? pendingImport?.signatures : 0} signatures to <b>{map_slug ?? 'this map'}</b>, for
             everyone on the map. Systems already there are left alone, and an import cannot be undone.

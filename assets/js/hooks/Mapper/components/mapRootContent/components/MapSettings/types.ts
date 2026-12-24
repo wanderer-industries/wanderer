@@ -30,13 +30,17 @@ export type UserSettingsRemote = {
   bookmark_return_hole_symbol: string;
 };
 
-export type UserSettings = UserSettingsRemote & InterfaceStoredSettings;
+export type UserSettings = UserSettingsRemote & InterfaceStoredSettings & { uiScale: number };
 
 export type SettingsListItem = {
   prop: keyof UserSettings;
   label: string;
-  type: 'checkbox' | 'dropdown' | 'text';
+  type: 'checkbox' | 'dropdown' | 'text' | 'range';
   options?: { label: string; value: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  defaultValue?: number;
   dropdownScrollHeight?: string;
   placeholder?: string;
   helperText?: string;

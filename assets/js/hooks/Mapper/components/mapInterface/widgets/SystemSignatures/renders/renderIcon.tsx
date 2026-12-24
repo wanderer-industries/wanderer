@@ -11,9 +11,12 @@ export const renderIcon = (row: SystemSignature, customSize?: Omit<GroupType, 'i
     return null;
   }
 
+  const iconWidth = customSize?.w ?? group.w;
+  const iconHeight = customSize?.h ?? group.h;
+
   return (
     <div className="flex justify-center items-center">
-      <img src={group.icon} style={{ width: customSize?.w ?? group.w, height: customSize?.h ?? group.h }} />
+      <img src={group.icon} style={{ width: `${iconWidth / 16}rem`, height: `${iconHeight / 16}rem` }} />
     </div>
   );
 };

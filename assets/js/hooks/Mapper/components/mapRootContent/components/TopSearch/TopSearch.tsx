@@ -2,6 +2,7 @@ import classes from './TopSearch.module.scss';
 import { Sidebar } from 'primereact/sidebar';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
+import { getUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 import { VirtualScroller, VirtualScrollerTemplateOptions } from 'primereact/virtualscroller';
 import clsx from 'clsx';
 import { Commands, SolarSystemRawType, SolarSystemStaticInfoRaw } from '@/hooks/Mapper/types';
@@ -84,7 +85,7 @@ const useItemTemplate = () => {
       return (
         <div
           className={clsx(
-            'w-full box-border px-3.5 py-1 h-[48px] cursor-pointer',
+            'w-full box-border px-3.5 py-1 h-[3rem] cursor-pointer',
             'bg-transparent hover:bg-stone-800/30 transition-all !duration-250 ease-in-out',
             {
               'surface-hover': options.odd,
@@ -98,9 +99,9 @@ const useItemTemplate = () => {
         >
           <div className={clsx('w-full')}>
             <div className={clsx('grid grid-cols-[1fr_auto] gap-1.5 w-full')}>
-              <div className="flex [&>*]:!text-[13px] gap-1.5">
+              <div className="flex [&>*]:!text-[0.8125rem] gap-1.5">
                 <SystemViewStandalone
-                  className="!text-[13px]"
+                  className="!text-[0.8125rem]"
                   security={security}
                   system_class={system_class}
                   solar_system_id={parseInt(item.dynamic.id)}
@@ -111,7 +112,7 @@ const useItemTemplate = () => {
                 />
 
                 {(showTempName || showCustomName) && (
-                  <div className="grid grid-cols-[auto_1fr] gap-1.5 text-stone-400 text-[12px]">
+                  <div className="grid grid-cols-[auto_1fr] gap-1.5 text-stone-400 text-[0.75rem]">
                     {showTempName && (
                       <span className="overflow-hidden text-ellipsis whitespace-nowrap">
                         {item.dynamic.temporary_name}
@@ -133,7 +134,7 @@ const useItemTemplate = () => {
               </div>
               <div>
                 {isWH && (
-                  <div className="flex gap-1 grow justify-between !text-[13px]">
+                  <div className="flex gap-1 grow justify-between !text-[0.8125rem]">
                     <div></div>
                     <div className="flex gap-1">
                       {sortedStatics.map(x => (
@@ -144,30 +145,30 @@ const useItemTemplate = () => {
                 )}
               </div>
             </div>
-            <div className="flex gap-1.5 text-[13px] pl-[2px] items-center h-[20px]">
+            <div className="flex gap-1.5 text-[0.8125rem] pl-[2px] items-center h-[1.25rem]">
               <LocalCounter
                 disableInteractive
-                className="[&_span]:!text-[12px] [&_i]:!text-[13px]"
+                className="[&_span]:!text-[0.75rem] [&_i]:!text-[0.8125rem]"
                 hasUserCharacters={hasOnlineUserCharacters}
                 localCounterCharacters={onlineCharacters}
               />
               <LocalCounter
                 disableInteractive
-                className="[&_span]:!text-[12px] [&_i]:!text-[13px] text-stone-[400]"
+                className="[&_span]:!text-[0.75rem] [&_i]:!text-[0.8125rem] text-stone-[400]"
                 contentClassName={clsx('!text-stone-500', { ['!text-yellow-600']: hasOfflineUserCharacters })}
                 hasUserCharacters={hasOfflineUserCharacters}
                 localCounterCharacters={offlineCharacters}
               />
-              {item.dynamic.locked && <i className={clsx(PrimeIcons.LOCK, 'text-[11px] relative top-[1px]')} />}
+              {item.dynamic.locked && <i className={clsx(PrimeIcons.LOCK, 'text-[0.6875rem] relative top-[1px]')} />}
               {hubs.includes(solar_system_id.toString()) && (
-                <i className={clsx(PrimeIcons.MAP_MARKER, 'text-[11px] relative top-[1px]')} />
+                <i className={clsx(PrimeIcons.MAP_MARKER, 'text-[0.6875rem] relative top-[1px]')} />
               )}
               {item.dynamic.comments_count != null && item.dynamic.comments_count > 0 && (
                 <WdTooltipWrapper
                   position={TooltipPosition.top}
                   content={`[${item.dynamic.comments_count}] Comments in System - click to system to see it in Comments Widget`}
                 >
-                  <i className={clsx(PrimeIcons.COMMENT, 'text-[11px] relative top-[1px]')} />
+                  <i className={clsx(PrimeIcons.COMMENT, 'text-[0.6875rem] relative top-[1px]')} />
                 </WdTooltipWrapper>
               )}
               {item.dynamic.description != null && item.dynamic.description !== '' && (
@@ -177,8 +178,8 @@ const useItemTemplate = () => {
                 >
                   <i
                     className={clsx(
-                      'pi hero-chat-bubble-bottom-center-text w-[14px] h-[14px]',
-                      'text-[8px] relative top-[-1px]',
+                      'pi hero-chat-bubble-bottom-center-text w-[0.875rem] h-[0.875rem]',
+                      'text-[0.5rem] relative top-[-1px]',
                     )}
                   />
                 </WdTooltipWrapper>
@@ -266,9 +267,12 @@ export const TopSearchSidebar = ({ show, onHide }: TopSearchSidebarProps) => {
     return out;
   }, [searchVal, systemsCompiled]);
 
+  const { uiScale } = useMapRootState();
+  const scaleFactor = getUiScaleFactor(uiScale);
+
   return (
     <Sidebar
-      className={clsx(classes.Sidebar, 'bg-neutral-900 !p-[0px] w-[500px]')}
+      className={clsx(classes.Sidebar, 'bg-neutral-900 !p-[0px] w-[31.25rem] max-w-[95vw]')}
       visible={show}
       position="right"
       onShow={onShow}
@@ -307,7 +311,7 @@ export const TopSearchSidebar = ({ show, onHide }: TopSearchSidebarProps) => {
 
         <VirtualScroller
           items={filtered}
-          itemSize={48}
+          itemSize={Math.round(48 * scaleFactor)}
           itemTemplate={itemTemplate}
           className={clsx(
             classes.VirtualScroller,

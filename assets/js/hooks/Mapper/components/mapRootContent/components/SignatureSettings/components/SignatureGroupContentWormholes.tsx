@@ -14,34 +14,34 @@ export const SignatureGroupContentWormholes = () => {
 
   return (
     <>
-      <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+      <label className="grid grid-cols-[6.25rem_15.625rem_1fr] gap-2 items-center text-[0.875rem]">
         <span>Type:</span>
         <SignatureWormholeTypeSelect name="type" />
       </label>
 
       {MULTI_DEST_WHS.includes(type) && (
-        <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+        <label className="grid grid-cols-[6.25rem_15.625rem_1fr] gap-2 items-center text-[0.875rem]">
           <span>Destination Class:</span>
           <SignatureDestinationTypeSelect name="destType" type={type} />
         </label>
       )}
 
-      <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+      <label className="grid grid-cols-[6.25rem_15.625rem_1fr] gap-2 items-center text-[0.875rem]">
         <span>Leads To:</span>
         <SignatureLeadsToSelect name="linked_system" />
       </label>
 
-      <div className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+      <div className="grid grid-cols-[6.25rem_15.625rem_1fr] gap-2 items-center text-[0.875rem]">
         <span>Lifetime:</span>
         <SignatureLifetimeSelect name="time_status" />
       </div>
 
-      <div className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+      <div className="grid grid-cols-[6.25rem_15.625rem_1fr] gap-2 items-center text-[0.875rem]">
         <span>Mass status:</span>
         <SignatureMassStatusSelect name="mass_status" />
       </div>
 
-      <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+      <label className="grid grid-cols-[6.25rem_15.625rem_1fr] gap-2 items-center text-[0.875rem]">
         <span>Temp. Name:</span>
         <SignatureTempName />
       </label>

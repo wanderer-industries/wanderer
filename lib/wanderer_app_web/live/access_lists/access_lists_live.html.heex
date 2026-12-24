@@ -167,7 +167,7 @@
 <.modal
   :if={@live_action in [:create, :edit]}
   title={"#{(@live_action == :create && "Create") || "Edit"} Access List"}
-  class="!w-[500px]"
+  class="!w-[min(31.25rem,calc(100vw-2rem))]"
   id="add_acl_modal"
   show
   on_cancel={JS.patch(~p"/access-lists/#{@selected_acl_id}")}
@@ -178,7 +178,7 @@
     <.input
       type="select"
       field={f[:owner_id]}
-      class="select h-8 min-h-[10px] !pt-1 !pb-1 text-sm bg-neutral-900"
+      class="select h-8 min-h-[0.625rem] !pt-1 !pb-1 text-sm bg-neutral-900"
       wrapper_class="mt-2"
       label="Owner"
       placeholder="Select an owner"
@@ -239,7 +239,7 @@
 <.modal
   :if={@live_action in [:add_members] && can_add_members?(@access_list, @current_user)}
   title="Add Member"
-  class="!w-[500px]"
+  class="!w-[min(31.25rem,calc(100vw-2rem))]"
   id="add_member"
   show
   on_cancel={JS.patch(~p"/access-lists/#{@selected_acl_id}")}

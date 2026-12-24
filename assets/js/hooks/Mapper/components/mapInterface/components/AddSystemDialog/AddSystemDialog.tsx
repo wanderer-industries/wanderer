@@ -28,7 +28,7 @@ export const AddSystemDialog = ({
   setVisible,
   onSubmit,
   excludedSystems = [],
-  width = '520px',
+  width = '32.5rem',
 }: AddSystemDialogProps) => {
   const {
     outCommand,
@@ -107,7 +107,7 @@ export const AddSystemDialog = ({
       header={title}
       visible={visible}
       draggable={false}
-      style={{ width }}
+      style={{ width, maxWidth: '95vw' }}
       onShow={onShow}
       onHide={() => {
         if (!visible) {
@@ -188,7 +188,7 @@ export const AddSystemDialog = ({
                 />
               </IconField>
 
-              <span className="text-[12px] text-stone-400 ml-1">*to search type at least 2 symbols.</span>
+              <span className="text-[0.75rem] text-stone-400 ml-1">*to search type at least 2 symbols.</span>
             </div>
           </div>
 

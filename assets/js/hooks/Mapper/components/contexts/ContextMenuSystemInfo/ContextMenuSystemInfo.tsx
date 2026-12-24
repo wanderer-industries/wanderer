@@ -120,7 +120,7 @@ export const ContextMenuSystemInfo: React.FC<ContextMenuSystemInfoProps> = ({
 
             return {
               label: station.station_name,
-              className: `${specialClass} w-[500px]`.trim(),
+              className: `${specialClass} w-[31.25rem]`.trim(),
               items: [
                 {
                   label: 'All',

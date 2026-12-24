@@ -11,7 +11,13 @@ import {
   UseCommentsData,
   UserPermission,
 } from '@/hooks/Mapper/types';
-import { useCharactersCache, useComments, useMapRootHandlers } from '@/hooks/Mapper/mapRootProvider/hooks';
+import {
+  useCharactersCache,
+  useComments,
+  useMapRootHandlers,
+  useUserUiScale,
+} from '@/hooks/Mapper/mapRootProvider/hooks';
+import { DEFAULT_UI_SCALE } from '@/hooks/Mapper/mapRootProvider/uiScale.ts';
 import { WithChildren } from '@/hooks/Mapper/types/common.ts';
 import {
   ToggleWidgetVisibility,
@@ -117,8 +123,6 @@ export enum InterfaceStoredSettingsProps {
   isShowUnsplashedSignatures = 'isShowUnsplashedSignatures',
   isShowBackgroundPattern = 'isShowBackgroundPattern',
   isSoftBackground = 'isSoftBackground',
-  killActivityNotifications = 'killActivityNotifications',
-  killActivitySounds = 'killActivitySounds',
   theme = 'theme',
 }
 
@@ -126,6 +130,8 @@ export interface MapRootContextProps {
   update: ContextStoreDataUpdate<MapRootData>;
   data: MapRootData;
   outCommand: OutCommandHandler;
+  uiScale: number;
+  updateUiScale: (nextScale: number) => void;
   windowsSettings: WindowStoreInfo;
   toggleWidgetVisibility: ToggleWidgetVisibility;
   updateWidgetSettings: WindowsManagerOnChange;
@@ -171,6 +177,8 @@ const MapRootContext = createContext<MapRootContextProps>({
   data: { ...INITIAL_DATA },
   // @ts-ignore
   outCommand: async () => void 0,
+  uiScale: DEFAULT_UI_SCALE,
+  updateUiScale: () => {},
   comments: {
     loadComments: async () => {},
     comments: new Map(),
@@ -235,6 +243,7 @@ export const MapRootProvider = ({ children, fwdRef, outCommand }: MapRootProvide
   const { update, ref } = useContextStore<MapRootData>({ ...INITIAL_DATA });
 
   const storedSettings = useMapUserSettings(ref, outCommand);
+  const { uiScale, updateUiScale } = useUserUiScale(outCommand);
 
   const { windowsSettings, toggleWidgetVisibility, updateWidgetSettings, resetWidgets } =
     useStoreWidgets(storedSettings);
@@ -248,6 +257,8 @@ export const MapRootProvider = ({ children, fwdRef, outCommand }: MapRootProvide
         update,
         data: ref,
         outCommand,
+        uiScale,
+        updateUiScale,
         windowsSettings,
         updateWidgetSettings,
         toggleWidgetVisibility,

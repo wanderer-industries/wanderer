@@ -6,6 +6,7 @@ import { CharItemProps, LocalCharactersList } from '../../../mapInterface/widget
 import { useTheme } from '@/hooks/Mapper/hooks/useTheme.ts';
 import { AvailableThemes } from '@/hooks/Mapper/mapRootProvider/types.ts';
 import classes from './LocalCounter.module.scss';
+import { useGlobalUiScaleFactor } from '@/hooks/Mapper/mapRootProvider/hooks/useUserUiScale.ts';
 import { useMapState } from '@/hooks/Mapper/components/map/MapProvider.tsx';
 import { useLocalCharactersItemTemplate } from '@/hooks/Mapper/components/mapInterface/widgets/LocalCharacters/hooks/useLocalCharacters.tsx';
 
@@ -31,20 +32,26 @@ export const LocalCounter = ({
   } = useMapState();
   const itemTemplate = useLocalCharactersItemTemplate(localShowShipName);
   const theme = useTheme();
+  const scaleFactor = useGlobalUiScaleFactor();
 
   const pilotTooltipContent = useMemo(() => {
     return (
       <div
         style={{
           width: '100%',
-          minWidth: '300px',
+          minWidth: '18.75rem',
           overflow: 'hidden',
         }}
       >
-        <LocalCharactersList items={localCounterCharacters} itemTemplate={itemTemplate} itemSize={26} autoSize={true} />
+        <LocalCharactersList
+          items={localCounterCharacters}
+          itemTemplate={itemTemplate}
+          itemSize={Math.round(26 * scaleFactor)}
+          autoSize={true}
+        />
       </div>
     );
-  }, [localCounterCharacters, itemTemplate]);
+  }, [localCounterCharacters, itemTemplate, scaleFactor]);
 
   if (localCounterCharacters.length === 0) {
     return null;

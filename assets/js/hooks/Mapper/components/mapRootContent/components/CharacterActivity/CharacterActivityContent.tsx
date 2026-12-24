@@ -32,7 +32,7 @@ export const CharacterActivityContent = ({ selectedPeriod }: CharacterActivityCo
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-full w-full">
-        <ProgressSpinner className="w-[50px] h-[50px]" strokeWidth="4" />
+        <ProgressSpinner className="w-[3.125rem] h-[3.125rem]" strokeWidth="4" />
         <div className="mt-4 text-text-color-secondary text-sm">Loading character activity data...</div>
       </div>
     );

@@ -3,13 +3,13 @@
   grid-template-columns: auto auto 1fr;
   align-items: center;
 
-  column-gap: 3px;
-  row-gap: 2px;
+  column-gap: 0.1875rem;
+  row-gap: 0.125rem;
 
-  font-size: var(--rf-routes-widget-font-size, 12px);
+  font-size: var(--rf-routes-widget-font-size, 0.75rem);
 }
 
 .RemoveBtn {
-  font-size: var(--rf-routes-widget-remove-font-size, 9px);
+  font-size: var(--rf-routes-widget-remove-font-size, 0.5625rem);
   opacity: 0.3;
 }

@@ -32,7 +32,7 @@ export const SignatureGroupContent = ({}: SignatureGroupContentProps) => {
 
   return (
     <div>
-      <label className="grid grid-cols-[100px_250px_1fr] gap-2 items-center text-[14px]">
+      <label className="grid grid-cols-[6.25rem_15.625rem_1fr] gap-2 items-center text-[0.875rem]">
         <span>Name:</span>
         <Controller
           name="name"
