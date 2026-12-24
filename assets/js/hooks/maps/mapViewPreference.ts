@@ -1,3 +1,5 @@
+import { readMapVisits } from './mapVisits';
+
 const STORAGE_KEY = 'wanderer:maps:view-mode';
 const VIEW_MODE_SELECTOR = '[data-map-view-mode]';
 const ALLOWED_VIEW_MODES = new Set(['compact', 'cards']);
@@ -35,6 +37,8 @@ export default {
     };
 
     this.el.addEventListener('click', this.handleViewModeClick);
+
+    this.pushEvent('set-map-recency', { visits: readMapVisits(this.el.dataset.userId) });
 
     const storedMode = readStoredViewMode();
     if (!storedMode || storedMode === this.el.dataset.currentViewMode) return;

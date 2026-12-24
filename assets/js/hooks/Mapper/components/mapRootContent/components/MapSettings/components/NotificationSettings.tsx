@@ -1,7 +1,14 @@
 import { useCallback, useState } from 'react';
 import { Dropdown } from 'primereact/dropdown';
+import clsx from 'clsx';
 
-import { SystemView, WdCheckbox, WdSystemSelectionDialog, WdTagInput } from '@/hooks/Mapper/components/ui-kit';
+import {
+  SystemView,
+  WdCheckbox,
+  WdSeparator,
+  WdSystemSelectionDialog,
+  WdTagInput,
+} from '@/hooks/Mapper/components/ui-kit';
 import { AddSystemDialog } from '@/hooks/Mapper/components/mapInterface/components/AddSystemDialog';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
 import { InterfaceStoredSettings, KillNotificationScope } from '@/hooks/Mapper/mapRootProvider/types.ts';
@@ -9,6 +16,7 @@ import { DEFAULT_KILL_NOTIFICATION_SCOPES } from '@/hooks/Mapper/mapRootProvider
 import { normalizeKillNotificationToastLifetime } from '@/hooks/Mapper/mapRootProvider/helpers/normalizeKillNotificationToastLifetime.ts';
 import { SearchSystemItem } from '@/hooks/Mapper/types';
 import { PrettySwitchbox } from './PrettySwitchbox';
+import styles from '../MapSettings.module.scss';
 
 const KILL_NOTIFICATION_SCOPE_OPTIONS = [
   { value: KillNotificationScope.wormhole, label: 'Wormholes' },
@@ -90,10 +98,7 @@ export const NotificationSettings = ({}: NotificationSettingsProps) => {
 
   return (
     <div className="flex h-full w-full min-w-0 flex-col gap-3 overflow-hidden">
-      <div className="flex items-center gap-3">
-        <span className="text-[0.7rem] uppercase tracking-wider text-stone-500">Kills</span>
-        <div className="h-px flex-1 bg-stone-700/70" />
-      </div>
+      <WdSeparator label="Kills" />
 
       <div className="flex flex-col gap-1">
         <PrettySwitchbox
@@ -126,7 +131,7 @@ export const NotificationSettings = ({}: NotificationSettingsProps) => {
 
       <div className="grid grid-cols-[auto_1fr_auto] items-center">
         <label className="select-none text-xs text-stone-300">Toast lifetime:</label>
-        <div className="mx-3 h-px border-b-2 border-dotted border-[#3f3f3f]" />
+        <WdSeparator className="mx-3" />
         <Dropdown
           className="text-sm"
           value={toastLifetimeSeconds}
@@ -136,7 +141,7 @@ export const NotificationSettings = ({}: NotificationSettingsProps) => {
         />
       </div>
 
-      <div className="mt-1 flex min-w-0 flex-col gap-1.5">
+      <div className="mt-1 flex min-w-0 flex-col gap-0.5">
         <label className="text-xs text-stone-300">Avoid systems</label>
         <WdTagInput
           items={excludedSystems}
@@ -147,7 +152,9 @@ export const NotificationSettings = ({}: NotificationSettingsProps) => {
           placeholder="No systems excluded"
           addLabel="Select systems to exclude"
         />
-        <span className="text-[0.65rem] text-stone-500">Kill notifications from selected systems will be ignored.</span>
+        <span className={clsx('text-xs font-normal leading-4', styles.notificationHint)}>
+          * Kill notifications from selected systems will be ignored.
+        </span>
       </div>
 
       <WdSystemSelectionDialog

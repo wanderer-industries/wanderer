@@ -2,7 +2,7 @@ import { PrettySwitchbox } from '@/hooks/Mapper/components/mapRootContent/compon
 import { WIDGETS_CHECKBOXES_PROPS, WidgetsIds } from '@/hooks/Mapper/components/mapInterface/constants.tsx';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
 import { useCallback } from 'react';
-import { WdButton } from '@/hooks/Mapper/components/ui-kit';
+import { WdButton, WdSeparator } from '@/hooks/Mapper/components/ui-kit';
 
 export interface WidgetsSettingsProps {}
 
@@ -28,7 +28,7 @@ export const WidgetsSettings = ({}: WidgetsSettingsProps) => {
         ))}
       </div>
 
-      <div className="border-b-2 border-dotted border-stone-700/50 h-px my-3" />
+      <WdSeparator className="my-3" />
 
       <div className="grid grid-cols-[1fr_auto]">
         <div />

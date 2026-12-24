@@ -13,6 +13,7 @@ import {
   SettingsListItem,
   UserSettings,
   UserSettingsRemote,
+  UserSettingsRemoteProps,
 } from '@/hooks/Mapper/components/mapRootContent/components/MapSettings/types.ts';
 import {
   DEFAULT_REMOTE_SETTINGS,
@@ -24,6 +25,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
 import { WithChildren } from '@/hooks/Mapper/types/common.ts';
+import { WdSeparator } from '@/hooks/Mapper/components/ui-kit';
 
 type MapSettingsContextType = {
   renderSettingItem: (item: SettingsListItem) => ReactNode;
@@ -58,7 +60,7 @@ export const MapSettingsProvider = ({ children }: WithChildren) => {
     async (prop: keyof UserSettings, value: boolean | string | Record<string, string>) => {
       const { userRemoteSettings, interfaceSettings, outCommand, setInterfaceSettings } = refVars.current;
 
-      if (UserSettingsRemoteList.includes(prop as any)) {
+      if (UserSettingsRemoteList.includes(prop as UserSettingsRemoteProps)) {
         const newRemoteSettings = {
           ...userRemoteSettings,
           [prop]: value,
@@ -104,7 +106,7 @@ export const MapSettingsProvider = ({ children }: WithChildren) => {
         return (
           <div key={item.prop.toString()} className="grid grid-cols-[auto_1fr_auto] items-center">
             <label className="text-[var(--gray-200)] text-[13px] select-none">{item.label}:</label>
-            <div className="border-b-2 border-dotted border-[#3f3f3f] h-px mx-3" />
+            <WdSeparator className="mx-3" />
             <Dropdown
               className="text-sm"
               value={currentValue}

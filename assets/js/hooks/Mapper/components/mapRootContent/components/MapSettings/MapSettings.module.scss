@@ -26,9 +26,11 @@
   }
 }
 
-.dotlanSetting {
-  border-color: var(--surface-border);
+.notificationHint {
+  color: var(--text-color-secondary);
+}
 
+.dotlanSetting {
   :global(.p-dropdown) {
     width: 12rem;
   }

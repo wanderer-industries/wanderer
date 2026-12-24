@@ -36,7 +36,11 @@ defmodule WandererApp.Map.Manager do
   end
 
   def start_map(map_id) when is_binary(map_id),
-    do: WandererApp.Queue.push_uniq(@maps_queue, map_id)
+    do:
+      if(WandererApp.Map.Maintenance.enabled?(map_id),
+        do: {:error, :maintenance},
+        else: WandererApp.Queue.push_uniq(@maps_queue, map_id)
+      )
 
   def stop_map(map_id) when is_binary(map_id) do
     with {:ok, started_maps} <- WandererApp.Cache.lookup("started_maps", []),
@@ -131,7 +135,7 @@ defmodule WandererApp.Map.Manager do
               })
           end
 
-          Ash.destroy!(ping)
+          delete_ping(ping)
         end)
 
         :ok
@@ -176,7 +180,7 @@ defmodule WandererApp.Map.Manager do
             })
           end
 
-          Ash.destroy!(ping)
+          delete_ping(ping)
         end)
 
         Logger.info(
@@ -188,6 +192,19 @@ defmodule WandererApp.Map.Manager do
       {:error, error} ->
         Logger.error("Failed to fetch orphaned pings: #{inspect(error)}")
         {:error, error}
+    end
+  end
+
+  defp delete_ping(ping) do
+    unless WandererApp.Map.Maintenance.enabled?(ping.map_id) do
+      case Ash.destroy(ping) do
+        :ok ->
+          :ok
+
+        {:error, error} ->
+          unless WandererApp.Map.Maintenance.enabled?(ping.map_id),
+            do: Logger.error("Failed to clean up ping #{ping.id}: #{inspect(error)}")
+      end
     end
   end
 
@@ -241,6 +258,12 @@ defmodule WandererApp.Map.Manager do
   end
 
   defp start_map_server(map_id) do
+    if not WandererApp.Map.Maintenance.enabled?(map_id) do
+      do_start_map_server(map_id)
+    end
+  end
+
+  defp do_start_map_server(map_id) do
     with {:ok, started_maps} <- WandererApp.Cache.lookup("started_maps", []),
          false <- Enum.member?(started_maps, map_id) do
       WandererApp.Cache.insert_or_update(

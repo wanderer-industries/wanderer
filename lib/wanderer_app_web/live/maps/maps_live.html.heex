@@ -46,6 +46,7 @@
         id="map-view-switcher"
         phx-hook="MapViewPreference"
         data-current-view-mode={@map_view_mode}
+        data-user-id={@current_user.id}
         class="flex h-9 shrink-0 items-center overflow-hidden rounded border border-neutral-700 bg-neutral-900 p-0.5 [&>button+button]:border-l [&>button+button]:border-neutral-700"
         role="group"
         aria-label="Map view"
@@ -71,7 +72,7 @@
   </header>
 
   <main class="min-h-0 w-full flex-1 overflow-auto bg-black/20 p-6">
-    <div :if={@map_view_mode == :cards}>
+    <div :if={@map_view_mode == :cards} class="h-full">
       <.async_result :let={maps} :if={assigns[:maps]} assign={@maps}>
         <:loading>
           <div class="h-40 animate-pulse rounded border border-dashed border-orange-300/35 bg-neutral-950" />
@@ -79,7 +80,12 @@
 
         <:failed :let={reason}>{reason}</:failed>
 
-        <div class="overflow-x-auto rounded border border-dashed border-orange-300/45 bg-neutral-950 shadow-sm shadow-black/30">
+        <.maps_empty_state :if={maps == []} restrict_maps_creation?={@restrict_maps_creation?} />
+
+        <div
+          :if={maps != []}
+          class="overflow-x-auto rounded border border-dashed border-orange-300/45 bg-neutral-950 shadow-sm shadow-black/30"
+        >
           <table class="w-full min-w-[1100px] text-left text-sm [&_td]:align-middle">
             <thead class="border-b border-dashed border-orange-300/35 bg-orange-300/[0.04] text-[10px] uppercase tracking-[0.16em] text-neutral-500">
               <tr>
@@ -109,7 +115,7 @@
 
             <tbody class="divide-y divide-dashed divide-orange-300/25">
               <tr
-                :for={{map, index} <- Enum.with_index(maps, 1)}
+                :for={{map, index} <- Enum.with_index(sort_maps(maps, @map_visits), 1)}
                 class="h-12 transition-colors duration-300 hover:bg-orange-300/[0.035]"
               >
                 <td class="max-w-72 px-3 py-2">
@@ -135,6 +141,9 @@
                       <.icon name="hero-arrow-top-right-on-square-solid" class="h-5 w-[1.25em]" />
                     </.link>
                   </div>
+                  <WandererAppWeb.Maps.MapCardVariants.maintenance_badge :if={
+                    Map.get(map, :maintenance_enabled?, false)
+                  } />
                 </td>
 
                 <td class="w-20 border-l border-dashed border-orange-300/15 px-3 py-2 text-center">
@@ -175,7 +184,7 @@
       </.async_result>
     </div>
 
-    <div :if={@map_view_mode == :compact}>
+    <div :if={@map_view_mode == :compact} class="h-full">
       <.async_result :let={maps} :if={assigns[:maps]} assign={@maps}>
         <:loading>
           <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,380px),430px))] gap-x-5 gap-y-7">
@@ -189,12 +198,14 @@
 
         <:failed :let={reason}>{reason}</:failed>
 
+        <.maps_empty_state :if={maps == []} restrict_maps_creation?={@restrict_maps_creation?} />
+
         <div
           :if={maps != []}
           class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,380px),430px))] items-start gap-x-5 gap-y-7"
         >
           <WandererAppWeb.Maps.MapCardVariants.card
-            :for={{map, index} <- Enum.with_index(maps, 1)}
+            :for={{map, index} <- Enum.with_index(sort_maps(maps, @map_visits), 1)}
             map={map}
             index={index}
             current_user={@current_user}
@@ -588,9 +599,10 @@
               </li>
 
               <li
+                :for={tab <- map_transfer_tabs()}
                 class={[
                   "p-unselectable-text",
-                  classes("p-tabview-selected p-highlight": @active_settings_tab == "import")
+                  classes("p-tabview-selected p-highlight": @active_settings_tab == tab.id)
                 ]}
                 role="presentation"
                 data-pc-name=""
@@ -601,19 +613,19 @@
                   role="tab"
                   class="p-tabview-nav-link flex w-full p-[10px]"
                   tabindex="0"
-                  aria-controls="pr_id_331_content"
-                  aria-selected="false"
+                  aria-controls={"map-transfer-#{tab.id}"}
+                  aria-selected={@active_settings_tab == tab.id}
                   aria-disabled="false"
                   data-pc-section="headeraction"
                   phx-click="change_settings_tab"
-                  phx-value-tab="import"
+                  phx-value-tab={tab.id}
                 >
                   <span
                     class="p-tabview-title inline-flex items-center gap-1 leading-none"
                     data-pc-section="headertitle"
                   >
-                    <.icon name="hero-document-arrow-down-solid" class="h-4 w-4 shrink-0" />
-                    <span>Import/Export</span>
+                    <.icon name={tab.icon} class="h-4 w-4 shrink-0" />
+                    <span>{tab.label}</span>
                   </span>
                 </button>
               </li>
@@ -731,6 +743,8 @@
               uri={@uri}
               characters={@characters}
               available_scopes={@available_scopes}
+              maintenance_enabled?={@maintenance_enabled?}
+              maintenance_busy?={@maintenance_busy?}
             />
             <WandererAppWeb.Maps.MapSettings.AccessListsTab.content
               :if={@active_settings_tab == "access_lists"}
@@ -750,14 +764,17 @@
             </div>
 
             <div
-              :if={@active_settings_tab == "import"}
+              :for={tab <- map_transfer_tabs()}
+              id={"map-transfer-#{tab.id}"}
+              hidden={@active_settings_tab != tab.id}
               class="mapSettingsScrollableTab custom-scrollbar"
             >
               <WandererAppWeb.Maps.MapSettings.ImportExportTab.content
-                form={@import_form}
-                importing={@importing}
                 map_slug={@map_slug}
-                export_settings={@export_settings}
+                map_id={@map_id}
+                current_user={@current_user}
+                operation={tab.operation}
+                maintenance_revision={@maintenance_revision}
               />
             </div>
 
@@ -831,8 +848,8 @@
             <.button
               type="button"
               severity="error"
-              class="py-[4px]"
               phx-click="reset_common_settings"
+              disabled={@maintenance_enabled?}
             >
               Reset
             </.button>
@@ -840,8 +857,8 @@
             <.button
               type="submit"
               form="map-settings-common-form"
+              disabled={@maintenance_enabled?}
               outlined={false}
-              class="py-[4px]"
             >
               Save
             </.button>
@@ -851,16 +868,11 @@
             :if={@active_settings_tab == "access_lists"}
             class="mapSettingsPanelFooter flex items-center justify-end gap-2"
           >
-            <.button
-              type="button"
-              severity="error"
-              class="py-[4px]"
-              phx-click="reset_access_lists"
-            >
+            <.button type="button" severity="error" phx-click="reset_access_lists">
               Reset
             </.button>
 
-            <.button type="button" outlined={false} class="py-[4px]" phx-click="save_access_lists">
+            <.button type="button" outlined={false} phx-click="save_access_lists">
               Save
             </.button>
           </div>
@@ -869,12 +881,7 @@
             :if={@webhooks_enabled? and @active_settings_tab == "notifications"}
             class="mapSettingsPanelFooter flex items-center justify-end gap-2"
           >
-            <.button
-              type="submit"
-              form="discord-notification-form"
-              outlined={false}
-              class="py-[4px]"
-            >
+            <.button type="submit" form="discord-notification-form" outlined={false}>
               Save
             </.button>
           </div>

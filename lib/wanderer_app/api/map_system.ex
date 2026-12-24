@@ -51,6 +51,10 @@ defmodule WandererApp.Api.MapSystem do
     end
   end
 
+  changes do
+    change WandererApp.Api.Changes.RequireMapAvailable, on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_system_v1")
@@ -190,6 +194,28 @@ defmodule WandererApp.Api.MapSystem do
         :temporary_name,
         :labels,
         :linked_sig_eve_id
+      ]
+    end
+
+    update :import do
+      # Internal transfer action; the public update keeps identifiers immutable.
+      require_atomic? false
+      atomic_upgrade? false
+
+      accept [
+        :name,
+        :position_x,
+        :position_y,
+        :status,
+        :visible,
+        :locked,
+        :custom_name,
+        :description,
+        :tag,
+        :temporary_name,
+        :labels,
+        :linked_sig_eve_id,
+        :added_at
       ]
     end
 

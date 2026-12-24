@@ -540,7 +540,7 @@ defmodule WandererAppWeb.Maps.MapSubscriptionsComponent do
             }
           >
             <.button
-              class="inline-flex items-center justify-center gap-2 !rounded-sm !px-4 !py-2"
+              class="shrink-0"
               type="button"
               disabled={
                 @map_subscriptions |> Enum.at(0) |> Map.get(:status) == :active &&

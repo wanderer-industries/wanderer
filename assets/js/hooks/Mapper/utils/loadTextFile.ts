@@ -1,4 +1,9 @@
-export function loadTextFile(): Promise<string> {
+export async function loadTextFile(): Promise<string> {
+  const { text } = await loadTextFileWithName();
+  return text;
+}
+
+export function loadTextFileWithName(): Promise<{ name: string; text: string }> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -13,7 +18,7 @@ export function loadTextFile(): Promise<string> {
 
       const reader = new FileReader();
       reader.onload = () => {
-        resolve(reader.result as string);
+        resolve({ name: file.name, text: reader.result as string });
       };
       reader.onerror = () => {
         reject(reader.error);

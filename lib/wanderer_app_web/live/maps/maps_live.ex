@@ -2,6 +2,7 @@ defmodule WandererAppWeb.MapsLive do
   use WandererAppWeb, :live_view
 
   alias Phoenix.LiveView.AsyncResult
+  alias WandererApp.Map.Maintenance
 
   require Logger
 
@@ -12,7 +13,58 @@ defmodule WandererAppWeb.MapsLive do
 
   @pubsub_client Application.compile_env(:wanderer_app, :pubsub_client)
 
+  @map_transfer_tabs [
+    %{id: "export", label: "Export", operation: :export, icon: "hero-document-arrow-down-solid"},
+    %{id: "import", label: "Import", operation: :import, icon: "hero-document-arrow-up-solid"}
+  ]
+
   defp map_view_options, do: @map_view_options
+  defp map_transfer_tabs, do: @map_transfer_tabs
+
+  defp sort_maps(maps, visits) do
+    Enum.sort_by(maps, fn map ->
+      {-Map.get(visits, map.slug, 0), String.downcase(map.name), map.name, map.id}
+    end)
+  end
+
+  attr :restrict_maps_creation?, :boolean, required: true
+
+  defp maps_empty_state(assigns) do
+    ~H"""
+    <section
+      id="maps-empty-state"
+      aria-labelledby="maps-empty-title"
+      class="flex min-h-full items-center justify-center py-8"
+    >
+      <div class="w-full max-w-md rounded-lg border border-dashed border-orange-300/25 bg-neutral-900/60 px-8 py-10 text-center">
+        <span
+          class="mx-auto flex size-14 items-center justify-center rounded-xl bg-orange-300/10 text-orange-200"
+          aria-hidden="true"
+        >
+          <.icon name="hero-map" class="size-7" />
+        </span>
+        <h2 id="maps-empty-title" class="mt-5 text-lg font-semibold text-neutral-100">
+          No maps yet
+        </h2>
+        <p :if={not @restrict_maps_creation?} class="mt-2 text-sm leading-6 text-neutral-400">
+          Create your first map to start mapping systems and connections.
+        </p>
+        <p :if={@restrict_maps_creation?} class="mt-2 text-sm leading-6 text-neutral-400">
+          Ask a map administrator to give you access to an existing map.
+        </p>
+        <.link
+          :if={not @restrict_maps_creation?}
+          id="create-first-map"
+          patch={~p"/maps/new"}
+          class="mt-6 inline-flex h-9 items-center justify-center gap-2 rounded border border-orange-300/40 bg-orange-300/15 px-4 text-sm font-semibold text-orange-200 transition-colors hover:border-orange-200/60 hover:bg-orange-300/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300"
+        >
+          <.icon name="hero-plus-solid" class="size-4 shrink-0" />
+          <span>New Map</span>
+        </.link>
+      </div>
+    </section>
+    """
+  end
 
   @impl true
   def mount(
@@ -21,6 +73,8 @@ defmodule WandererAppWeb.MapsLive do
         %{assigns: %{current_user: current_user}} = socket
       )
       when not is_nil(current_user) and is_connected?(socket) do
+    Maintenance.subscribe()
+
     {:ok, active_characters} =
       WandererApp.Api.Character.active_by_user(%{user_id: current_user.id})
 
@@ -33,11 +87,12 @@ defmodule WandererAppWeb.MapsLive do
      socket
      |> assign(
        characters: user_characters,
-       importing: false,
        map_subscriptions_enabled?: WandererApp.Env.map_subscriptions_enabled?(),
        webhooks_enabled?: WandererApp.Env.webhooks_enabled?(),
        restrict_maps_creation?: WandererApp.Env.restrict_maps_creation?(),
        map_view_mode: :compact,
+       map_visits: %{},
+       maintenance_revision: 0,
        acls: [],
        assigned_acls: [],
        location: nil,
@@ -57,6 +112,8 @@ defmodule WandererAppWeb.MapsLive do
        location: nil,
        is_version_valid?: false,
        map_view_mode: :compact,
+       map_visits: %{},
+       maintenance_revision: 0,
        restrict_maps_creation?: WandererApp.Env.restrict_maps_creation?()
      )}
   end
@@ -133,10 +190,6 @@ defmodule WandererAppWeb.MapsLive do
     WandererApp.Maps.check_user_can_edit_map(map_slug, current_user)
     |> case do
       {:ok, map} ->
-        {:ok, export_settings} =
-          map
-          |> WandererApp.Map.Server.get_export_settings()
-
         {:ok, options_form_data} = WandererApp.MapRepo.options_to_form_data(map)
 
         socket
@@ -149,10 +202,9 @@ defmodule WandererAppWeb.MapsLive do
         |> assign_sse_enablement_status(map.id)
         |> assign(:map, map)
         |> assign(
-          export_settings: export_settings |> _get_export_map_data(),
-          import_form: to_form(%{}),
-          importing: false,
           show_settings?: true,
+          maintenance_enabled?: Maintenance.enabled?(map.id),
+          maintenance_busy?: Maintenance.busy?(map.id),
           is_topping_up?: false,
           active_settings_tab: "common",
           is_adding_subscription?: false,
@@ -160,13 +212,6 @@ defmodule WandererAppWeb.MapsLive do
           options_form: options_form_data |> to_form()
         )
         |> assign_common_form(map, url)
-        |> allow_upload(:settings,
-          accept: ~w(.json),
-          max_entries: 1,
-          max_file_size: 10_000_000,
-          auto_upload: true,
-          progress: &handle_progress/3
-        )
         |> subscribe_to_discord_status(map.id)
 
       _ ->
@@ -221,6 +266,55 @@ defmodule WandererAppWeb.MapsLive do
       end
 
     {:noreply, assign(socket, map_view_mode: map_view_mode)}
+  end
+
+  def handle_event("set-map-recency", %{"visits" => visits}, socket) when is_map(visits) do
+    visits =
+      Map.filter(visits, fn {slug, timestamp} ->
+        is_binary(slug) && is_integer(timestamp) && timestamp > 0
+      end)
+
+    {:noreply, assign(socket, map_visits: visits)}
+  end
+
+  def handle_event("set-map-recency", _params, socket), do: {:noreply, socket}
+
+  def handle_event("toggle-maintenance", %{"enabled" => enabled}, socket)
+      when enabled in ["true", "false"] do
+    case WandererApp.Maps.check_user_can_edit_map(
+           socket.assigns.map_slug,
+           socket.assigns.current_user
+         ) do
+      {:ok, map} ->
+        result =
+          if enabled == "true", do: Maintenance.enable(map.id), else: Maintenance.disable(map.id)
+
+        socket =
+          assign(socket,
+            maintenance_enabled?: Maintenance.enabled?(map.id),
+            maintenance_busy?: Maintenance.busy?(map.id)
+          )
+
+        case result do
+          :ok ->
+            {:noreply, socket}
+
+          {:error, :busy} ->
+            {:noreply,
+             put_flash(socket, :error, "Wait for the current maintenance operation to finish.")}
+
+          _ ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               "Could not change maintenance mode. The map remains paused."
+             )}
+        end
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Map administrator access is required.")}
+    end
   end
 
   def handle_event("generate-map-api-key", _params, socket) do
@@ -732,13 +826,103 @@ defmodule WandererAppWeb.MapsLive do
   end
 
   @impl true
-  def handle_event("import", _form, socket) do
+  def handle_event(_event, _, socket) do
     {:noreply, socket}
   end
 
   @impl true
-  def handle_event(_event, _, socket) do
+  def handle_info(%{event: :maintenance_status, map_id: map_id}, socket) do
+    socket =
+      case socket.assigns[:maps] do
+        %AsyncResult{ok?: true, result: maps} ->
+          updated =
+            Enum.map(maps, fn map ->
+              if map.id == map_id,
+                do: Map.put(map, :maintenance_enabled?, Maintenance.enabled?(map_id)),
+                else: map
+            end)
+
+          assign(socket, :maps, AsyncResult.ok(updated))
+
+        _ ->
+          socket
+      end
+
+    socket =
+      if socket.assigns[:map_id] == map_id do
+        assign(socket,
+          maintenance_enabled?: Maintenance.enabled?(map_id),
+          maintenance_busy?: Maintenance.busy?(map_id),
+          maintenance_revision: socket.assigns.maintenance_revision + 1
+        )
+      else
+        socket
+      end
+
     {:noreply, socket}
+  end
+
+  def handle_info(
+        {:start_map_import, component_id, map_id, document, user_id, character_id, options},
+        socket
+      ) do
+    task =
+      Task.Supervisor.async_nolink(WandererApp.Map.ImportTaskSupervisor, fn ->
+        WandererApp.Map.Operations.Transfer.import(
+          map_id,
+          document,
+          user_id,
+          character_id,
+          options
+        )
+      end)
+
+    tasks =
+      Map.put(socket.assigns[:import_tasks] || %{}, task.ref, %{
+        component_id: component_id,
+        map_id: map_id,
+        pid: task.pid
+      })
+
+    {:noreply, assign(socket, :import_tasks, tasks)}
+  end
+
+  def handle_info({:DOWN, ref, :process, pid, _reason}, socket) do
+    {task, tasks} = Map.pop(socket.assigns[:import_tasks] || %{}, ref)
+
+    if task do
+      Maintenance.release_import(task.map_id, pid)
+
+      send_update(WandererAppWeb.Maps.MapSettings.MapContentsTransfer,
+        id: task.component_id,
+        import_result: {task.map_id, {:error, :transfer_failed}}
+      )
+    end
+
+    {:noreply, assign(socket, :import_tasks, tasks)}
+  end
+
+  @impl true
+  def handle_info(%{event: :map_imported, map_id: map_id}, socket) do
+    if socket.assigns[:map_id] == map_id do
+      case WandererApp.Maps.check_user_can_edit_map(
+             socket.assigns.map_slug,
+             socket.assigns.current_user
+           ) do
+        {:ok, map} ->
+          {:ok, form_data} = WandererApp.MapRepo.options_to_form_data(map)
+
+          {:noreply,
+           socket
+           |> assign(map: map, options_form: to_form(form_data))
+           |> assign_common_form(map, ~p"/maps/#{map.slug}/settings")}
+
+        _ ->
+          {:noreply, socket}
+      end
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
@@ -766,114 +950,22 @@ defmodule WandererAppWeb.MapsLive do
   def handle_info(
         {ref, result},
         socket
-      ) do
+      )
+      when is_reference(ref) do
     Process.demonitor(ref, [:flush])
+    {task, tasks} = Map.pop(socket.assigns[:import_tasks] || %{}, ref)
 
-    case result do
-      :imported ->
-        {:noreply,
-         socket
-         |> assign(importing: false)
-         |> put_flash(:info, "Map settings imported successfully!")}
+    if task do
+      send_update(WandererAppWeb.Maps.MapSettings.MapContentsTransfer,
+        id: task.component_id,
+        import_result: {task.map_id, result}
+      )
 
-      _ ->
-        {:noreply, socket}
+      if match?({:ok, _}, result), do: send(self(), %{event: :map_imported, map_id: task.map_id})
     end
+
+    {:noreply, assign(socket, :import_tasks, tasks)}
   end
-
-  def handle_progress(
-        :settings,
-        entry,
-        %{assigns: %{current_user: _current_user, map_id: _map_id}} = socket
-      ) do
-    if entry.done? do
-      [_uploaded_file_path] =
-        consume_uploaded_entries(socket, :settings, fn %{path: path}, _entry ->
-          tmp_file_path =
-            System.tmp_dir!()
-            |> Path.join("map_settings_" <> to_string(:rand.uniform(256)) <> ".json")
-
-          File.cp!(path, tmp_file_path)
-          {:ok, tmp_file_path}
-        end)
-
-      # Task.async(fn ->
-      #   {:ok, data} =
-      #     WandererApp.Utils.JSONUtil.read_json(uploaded_file_path)
-
-      #   WandererApp.Map.Manager.start_map(map_id)
-
-      #   :timer.sleep(1000)
-
-      #   map_id
-      #   |> WandererApp.Map.Server.import_settings(data, current_user.id)
-
-      #   :imported
-      # end)
-
-      {:noreply,
-       socket
-       |> assign(importing: true)
-       |> put_flash(:loading, "Importing map settings...")}
-    else
-      {:noreply, socket}
-    end
-  end
-
-  defp _get_export_map_data(map) do
-    %{
-      systems: map.systems |> Enum.map(&_map_ui_system/1),
-      hubs: map.hubs,
-      connections: map.connections |> Enum.map(&_map_ui_connection/1)
-    }
-  end
-
-  defp _map_ui_system(
-         %{
-           solar_system_id: solar_system_id,
-           name: name,
-           description: description,
-           position_x: position_x,
-           position_y: position_y,
-           locked: locked,
-           tag: tag,
-           labels: labels,
-           status: status,
-           visible: visible
-         } = _system
-       ) do
-    %{
-      id: "#{solar_system_id}",
-      position: %{x: position_x, y: position_y},
-      description: description,
-      name: name,
-      labels: labels,
-      locked: locked,
-      status: status,
-      tag: tag,
-      visible: visible
-    }
-  end
-
-  defp _map_ui_connection(
-         %{
-           solar_system_source: solar_system_source,
-           solar_system_target: solar_system_target,
-           mass_status: mass_status,
-           time_status: time_status,
-           ship_size_type: ship_size_type,
-           locked: locked
-         } = _connection
-       ),
-       do: %{
-         id: "#{solar_system_source}_#{solar_system_target}",
-         mass_status: mass_status,
-         time_status: time_status,
-         ship_size_type: ship_size_type,
-         locked: locked,
-         source: "#{solar_system_source}",
-         target: "#{solar_system_target}"
-       }
 
   defp load_maps(current_user) do
     {:ok, maps} = WandererApp.Maps.get_available_maps(current_user)
@@ -902,7 +994,9 @@ defmodule WandererAppWeb.MapsLive do
               {:ok, 0}
           end
 
-        %{map | acls: acls} |> Map.put(:characters_count, characters_count)
+        %{map | acls: acls}
+        |> Map.put(:characters_count, characters_count)
+        |> Map.put(:maintenance_enabled?, Maintenance.enabled?(map.id))
       end)
 
     {:ok, %{maps: maps}}

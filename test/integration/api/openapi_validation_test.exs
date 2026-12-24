@@ -37,6 +37,12 @@ defmodule WandererAppWeb.OpenAPIValidationTest do
       for path <- expected_paths do
         assert Map.has_key?(paths, path), "Missing expected path: #{path}"
       end
+
+      maintenance = Map.fetch!(paths, "/api/maps/{map_identifier}/maintenance")
+
+      for method <- ["get", "put", "delete"] do
+        assert maintenance[method]["responses"]["200"]
+      end
     end
 
     test "OpenAPI spec includes proper schemas", %{conn: conn} do
@@ -60,6 +66,33 @@ defmodule WandererAppWeb.OpenAPIValidationTest do
           assert %{"properties" => _} = schema
         end
       end
+    end
+
+    test "map import documents the maintenance workflow, request formats and conflict", %{
+      conn: conn
+    } do
+      spec = conn |> get("/api/openapi") |> assert_json_response(200)
+      operation = get_in(spec, ["paths", "/api/maps/{map_identifier}/import", "post"])
+      assert operation
+
+      for method <- ["PUT", "GET", "DELETE"] do
+        assert operation["description"] =~ "#{method} /api/maps/{map_identifier}/maintenance"
+      end
+
+      request = get_in(operation, ["requestBody", "content", "application/json", "schema"])
+      assert request["oneOf"] |> length() == 2
+      assert request["example"]["data"]["version"] == 2
+
+      conflict = get_in(operation, ["responses", "409"])
+      assert conflict["description"] =~ "maintenance_required"
+
+      assert get_in(conflict, ["content", "application/json", "schema", "example"]) == %{
+               "code" => "maintenance_required",
+               "error" => "Enable maintenance mode before importing map data."
+             }
+
+      assert operation["responses"]["200"]
+      assert operation["responses"]["400"]
     end
 
     test "common API endpoint conforms to OpenAPI spec", %{conn: conn} do

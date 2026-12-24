@@ -1,0 +1,7 @@
+.removeButton {
+  color: var(--text-color-secondary);
+
+  &:hover {
+    color: var(--red-400);
+  }
+}

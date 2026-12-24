@@ -1,0 +1,21 @@
+.systemsList {
+  background-color: var(--surface-h);
+  border-color: var(--surface-border);
+}
+
+.systemRow {
+  background-color: color-mix(in srgb, var(--surface-h) 65%, black);
+  border-color: var(--surface-border);
+
+  &:hover {
+    background-color: var(--surface-b);
+  }
+}
+
+.removeButton {
+  color: var(--text-color-secondary);
+
+  &:hover {
+    color: var(--red-400);
+  }
+}

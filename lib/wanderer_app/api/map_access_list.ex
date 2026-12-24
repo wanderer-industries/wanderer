@@ -21,6 +21,10 @@ defmodule WandererApp.Api.MapAccessList do
     end
   end
 
+  changes do
+    change WandererApp.Api.Changes.RequireMapAvailable, on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_access_lists_v1")
