@@ -2,6 +2,23 @@
 
 <!-- changelog -->
 
+## [v1.107.0](https://github.com/wanderer-industries/wanderer/compare/v1.106.0...v1.107.0) (2026-12-27)
+
+
+
+
+### Features:
+
+* Maintenance: add explicit maintenance API controls; require maintenance for imports; remove automatic pause/resume; restore deleted systems using file attributes and coordinates;
+
+* map: Add maintenance mode for safe imports; add admin toggle and map status indicators;
+
+### Bug Fixes:
+
+* map: merge Systems and Connections settings into Common; add reusable dotted WdSeparator with optional labels; unify settings separators; align Reset Settings to the bottom; improve settings type safety
+
+* map: enlarge user settings dialog to 850Ã700; move map contents import/export to main map settings; restrict map transfers to administrators; fix Lock permission checks; remove duplicate separators around unavailable jump actions; standardize clipboard button heights; align system tags and remove icons; improve excluded-system list contrast, spacing and rounded corners; refine notification hint typography and spacing; add map transfer permission regression tests
+
 ## [v1.106.0](https://github.com/wanderer-industries/wanderer/compare/v1.105.1...v1.106.0) (2026-12-22)
 
 
