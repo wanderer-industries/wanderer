@@ -22,6 +22,11 @@ defmodule WandererApp.Map.MapTransferTest do
 
   setup do
     setup_transfer_test_systems()
+
+    for {id, name} <- [{@system_a, "J101101"}, {@system_b, "J101102"}, {30_000_142, "Jita"}] do
+      insert(:solar_system, %{solar_system_id: id, solar_system_name: name})
+    end
+
     :ok
   end
 

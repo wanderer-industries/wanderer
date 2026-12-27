@@ -4,11 +4,12 @@ defmodule WandererApp.Map.Operations.Transfer do
   maintenance keeps the runtime unloaded. Target identity and credentials stay local.
   """
 
+  import Ecto.Query, only: [from: 2]
   require Ash.Query
   require Logger
 
   alias WandererApp.Api
-  alias WandererApp.Map.Operations.Transfer.{Document, Options}
+  alias WandererApp.Map.Operations.Transfer.{Batch, Document, Options}
 
   @metadata ~w(custom_name description labels status tag temporary_name locked linked_sig_eve_id added_at)a
   @connection_fields ~w(type mass_status time_status ship_size_type wormhole_type locked count_of_passage custom_info)a
@@ -130,7 +131,7 @@ defmodule WandererApp.Map.Operations.Transfer do
 
       result =
         safely(fn ->
-          Ash.transact(Api.Map, fn ->
+          operation = fn ->
             # Serialize imports into the same map, including retries from multiple clients.
             WandererApp.Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [map_id])
             map = Api.Map.by_id!(map_id)
@@ -145,7 +146,8 @@ defmodule WandererApp.Map.Operations.Transfer do
             %{
               systems: count,
               connections: import_connections(map_id, selected["connections"], systems, options),
-              signatures: import_signatures(selected["signatures"], systems, character, options),
+              signatures:
+                import_signatures(map_id, selected["signatures"], systems, character, options),
               comments:
                 import_children(
                   Api.MapSystemComment,
@@ -170,7 +172,9 @@ defmodule WandererApp.Map.Operations.Transfer do
               map_settings: import_settings(map, selected["map_settings"]),
               default_settings: import_defaults(map_id, selected["default_settings"], character)
             }
-          end)
+          end
+
+          Ash.transact(Api.Map, operation)
         end)
 
       case result do
@@ -285,60 +289,80 @@ defmodule WandererApp.Map.Operations.Transfer do
   end
 
   defp import_systems(map_id, records, initial, options) do
-    Enum.reduce(records, {initial, 0}, fn record, {systems, count} ->
-      id = record["solar_system_id"]
-      existing = systems[id]
-      restore = existing && existing.visible == false && record["visible"]
+    batch = Batch.new(Api.MapSystem)
 
-      attrs =
-        attributes(record, @metadata)
-        |> Map.merge(%{visible: record["visible"]})
-        |> Map.merge(position_attributes(record["position"]))
+    new_ids =
+      records |> Enum.map(& &1["solar_system_id"]) |> Enum.reject(&Map.has_key?(initial, &1))
 
-      attrs =
-        if is_binary(record["name"]), do: Map.put(attrs, :name, record["name"]), else: attrs
+    names =
+      WandererApp.Repo.all(
+        from s in Api.MapSolarSystem,
+          where: s.solar_system_id in ^new_ids,
+          select: {s.solar_system_id, s.solar_system_name}
+      )
+      |> Map.new()
 
-      attrs =
-        if existing && not restore && not options.overwrite_existing do
-          Map.filter(attrs, fn {key, value} ->
-            cond do
-              key == :visible ->
-                false
+    {_systems, pending} =
+      Enum.reduce(records, {initial, %{}}, fn record, {systems, pending} ->
+        id = record["solar_system_id"]
+        existing = systems[id]
+        restore = existing && existing.visible == false && record["visible"]
 
-              key == :name ->
-                existing.name in [nil, ""]
+        attrs =
+          attributes(record, @metadata)
+          |> Map.merge(%{visible: record["visible"]})
+          |> Map.merge(position_attributes(record["position"]))
 
-              key in [:position_x, :position_y] ->
-                existing.position_x in [nil, 0] and existing.position_y in [nil, 0]
+        attrs =
+          if is_binary(record["name"]), do: Map.put(attrs, :name, record["name"]), else: attrs
 
-              key == :status ->
-                existing.status in [nil, 0] and value not in [nil, 0]
+        attrs =
+          if existing && not restore && not options.overwrite_existing do
+            Map.filter(attrs, fn {key, value} ->
+              cond do
+                key == :visible ->
+                  false
 
-              key == :locked ->
-                false
+                key == :name ->
+                  existing.name in [nil, ""]
 
-              true ->
-                Map.get(existing, key) in [nil, ""] and value not in [nil, ""]
-            end
-          end)
-        else
-          attrs
+                key in [:position_x, :position_y] ->
+                  existing.position_x in [nil, 0] and existing.position_y in [nil, 0]
+
+                key == :status ->
+                  existing.status in [nil, 0] and value not in [nil, 0]
+
+                key == :locked ->
+                  false
+
+                true ->
+                  Map.get(existing, key) in [nil, ""] and value not in [nil, ""]
+              end
+            end)
+          else
+            attrs
+          end
+
+        attrs =
+          if existing do
+            attrs
+          else
+            canonical_name = names[id] || WandererApp.Repo.rollback({:unknown_system, id})
+
+            Map.merge(
+              %{map_id: map_id, solar_system_id: id, name: record["name"] || canonical_name},
+              attrs
+            )
+          end
+
+        case Batch.prepare(batch, attrs, existing) do
+          nil -> {systems, pending}
+          row -> {Map.put(systems, id, row), Map.put(pending, row.id, row)}
         end
+      end)
 
-      saved =
-        if existing do
-          save_changed(existing, attrs, :import)
-        else
-          canonical_name = system_name(id)
-          name = record["name"] || canonical_name
-
-          Api.MapSystem.create!(
-            Map.merge(%{map_id: map_id, solar_system_id: id, name: name}, attrs)
-          )
-        end
-
-      {Map.put(systems, id, saved), count + if(saved == existing, do: 0, else: 1)}
-    end)
+    saved = Batch.write(batch, Map.values(pending), map_id)
+    {Map.merge(initial, Map.new(saved, &{&1.solar_system_id, &1})), map_size(pending)}
   end
 
   defp position_attributes(%{"x" => x, "y" => y}),
@@ -360,72 +384,86 @@ defmodule WandererApp.Map.Operations.Transfer do
       Api.MapConnection.read_by_map!(%{map_id: map_id})
       |> Map.new(&{pair(&1.solar_system_source, &1.solar_system_target), &1})
 
-    {_connections, count} =
-      Enum.reduce(records, {initial, 0}, fn record, {connections, count} ->
+    batch = Batch.new(Api.MapConnection)
+
+    {_connections, pending} =
+      Enum.reduce(records, {initial, %{}}, fn record, {connections, pending} ->
         source = record["source"]
         target = record["target"]
         require_system!(systems, source)
         require_system!(systems, target)
         key = pair(source, target)
         existing = connections[key]
-        attrs = attributes(record, @connection_fields)
 
-        saved =
-          cond do
-            existing && not options.overwrite_existing ->
-              existing
+        if existing && not options.overwrite_existing do
+          {connections, pending}
+        else
+          attrs = attributes(record, @connection_fields)
 
-            existing ->
-              save_changed(existing, attrs)
-
-            true ->
-              Api.MapConnection.create!(
+          attrs =
+            if existing,
+              do: attrs,
+              else:
                 Map.merge(attrs, %{
                   map_id: map_id,
                   solar_system_source: source,
                   solar_system_target: target
                 })
-              )
-          end
 
-        {Map.put(connections, key, saved), count + if(saved != existing, do: 1, else: 0)}
+          case Batch.prepare(batch, attrs, existing) do
+            nil -> {connections, pending}
+            row -> {Map.put(connections, key, row), Map.put(pending, row.id, row)}
+          end
+        end
       end)
 
-    count
+    Batch.write(batch, Map.values(pending), map_id)
+    map_size(pending)
   end
 
-  defp import_signatures(records, systems, character, options) do
+  defp import_signatures(_map_id, [], _systems, _character, _options), do: 0
+
+  defp import_signatures(map_id, records, systems, character, options) do
     ids = Enum.map(systems, fn {_id, system} -> system.id end)
 
     initial =
       Api.MapSystemSignature.by_system_ids!(ids) |> Map.new(&{{&1.system_id, &1.eve_id}, &1})
 
-    {_signatures, count} =
-      Enum.reduce(records, {initial, 0}, fn record, {signatures, count} ->
+    batch = Batch.new(Api.MapSystemSignature)
+
+    {_signatures, pending} =
+      Enum.reduce(records, {initial, %{}}, fn record, {signatures, pending} ->
         system = require_system!(systems, Document.id(record["solar_system_id"]))
-        key = {system.id, record["eve_id"]}
+        eve_id = Batch.cast_attribute(batch, :eve_id, record["eve_id"])
+        key = {system.id, eve_id}
         existing = signatures[key]
-        attrs = attributes(record, @signature_fields)
 
-        saved =
-          cond do
-            existing && not options.overwrite_existing ->
-              existing
+        if existing && not options.overwrite_existing do
+          {signatures, pending}
+        else
+          attrs = attributes(record, @signature_fields)
 
-            existing ->
-              save_changed(existing, attrs)
+          attrs =
+            if existing,
+              do: attrs,
+              else:
+                Map.merge(attrs, %{
+                  system_id: system.id,
+                  character_eve_id: character.eve_id
+                })
 
-            true ->
-              Api.MapSystemSignature.create!(
-                Map.merge(attrs, %{system_id: system.id, character_eve_id: character.eve_id})
-              )
+          case Batch.prepare(batch, attrs, existing) do
+            nil -> {signatures, pending}
+            row -> {Map.put(signatures, key, row), Map.put(pending, row.id, row)}
           end
-
-        {Map.put(signatures, key, saved), count + if(saved == existing, do: 0, else: 1)}
+        end
       end)
 
-    count
+    Batch.write(batch, Map.values(pending), map_id)
+    map_size(pending)
   end
+
+  defp import_children(_resource, [], _systems, _map_id, _character, _accepted, _options), do: 0
 
   defp import_children(resource, records, systems, map_id, character, accepted, options) do
     ids = Enum.map(systems, fn {_id, system} -> system.id end)
@@ -436,8 +474,10 @@ defmodule WandererApp.Map.Operations.Transfer do
       |> Ash.read!(page: false)
       |> Map.new(&{&1.id, &1})
 
-    {_children, count} =
-      Enum.reduce(records, {initial, 0}, fn record, {children, count} ->
+    batch = Batch.new(resource)
+
+    {_children, pending} =
+      Enum.reduce(records, {initial, %{}}, fn record, {children, pending} ->
         system = require_system!(systems, Document.id(record["solar_system_id"]))
         source_id = record["source_id"] || Jason.encode!(record)
 
@@ -447,32 +487,36 @@ defmodule WandererApp.Map.Operations.Transfer do
             else: UUID.uuid5(map_id, "#{resource}:#{source_id}")
 
         existing = children[id]
-        attrs = attributes(record, accepted) |> Map.put(:system_id, system.id)
 
-        actor_attrs =
-          if resource == Api.MapSystemComment,
-            do: %{character_id: character.id},
-            else: %{character_eve_id: character.eve_id}
+        if existing && existing.system_id != system.id,
+          do: WandererApp.Repo.rollback(:invalid_child_parent)
 
-        saved =
-          cond do
-            existing && not options.overwrite_existing ->
-              existing
+        if existing && not options.overwrite_existing do
+          {children, pending}
+        else
+          attrs = attributes(record, accepted)
 
-            existing ->
-              save_changed(existing, Map.drop(attrs, [:system_id]))
+          attrs =
+            if existing do
+              attrs
+            else
+              actor_attrs =
+                if resource == Api.MapSystemComment,
+                  do: %{character_id: character.id},
+                  else: %{character_eve_id: character.eve_id}
 
-            true ->
-              resource
-              |> Ash.Changeset.for_create(:create, Map.merge(attrs, actor_attrs))
-              |> Ash.Changeset.force_change_attribute(:id, id)
-              |> Ash.create!()
+              Map.merge(attrs, actor_attrs) |> Map.merge(%{id: id, system_id: system.id})
+            end
+
+          case Batch.prepare(batch, attrs, existing) do
+            nil -> {children, pending}
+            row -> {Map.put(children, id, row), Map.put(pending, id, row)}
           end
-
-        {Map.put(children, id, saved), count + if(saved == existing, do: 0, else: 1)}
+        end
       end)
 
-    count
+    Batch.write(batch, Map.values(pending), map_id)
+    map_size(pending)
   end
 
   defp import_hubs(_map, _document, %{include_hubs: false}), do: 0

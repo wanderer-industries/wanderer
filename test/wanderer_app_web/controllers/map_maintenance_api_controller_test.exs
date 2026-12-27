@@ -16,6 +16,7 @@ defmodule WandererAppWeb.MapMaintenanceAPIControllerTest do
     map = insert(:map, %{owner_id: character.id})
     MapTestHelpers.setup_ddrt_mocks()
     MapTestHelpers.setup_system_static_info_cache()
+    insert(:solar_system, %{solar_system_id: @system_id, solar_system_name: "Jita"})
 
     on_exit(fn ->
       Cachex.del(:map_maintenance_cache, map.id)
