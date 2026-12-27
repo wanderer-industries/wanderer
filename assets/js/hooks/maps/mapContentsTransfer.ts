@@ -1,4 +1,4 @@
-import { loadTextFileWithName } from '../Mapper/utils/loadTextFile';
+import { FileSelectionCancelledError, selectFile } from '../Mapper/utils/loadTextFile';
 import { saveTextFile } from '../Mapper/utils/saveToFile';
 
 interface MapContentsTransferHook {
@@ -6,6 +6,7 @@ interface MapContentsTransferHook {
   handleEvent: (event: string, callback: (payload: { id: string; filename: string; content: string }) => void) => void;
   pushEventTo: (target: HTMLElement, event: string, payload: Record<string, unknown>) => void;
   importClick?: () => Promise<void>;
+  uploading?: boolean;
 }
 
 export default {
@@ -17,12 +18,37 @@ export default {
     });
 
     this.importClick = async () => {
+      if (this.uploading) return;
+      this.uploading = true;
       try {
-        const { name, text } = await loadTextFileWithName();
-        const data: unknown = JSON.parse(text);
-        this.pushEventTo(this.el, 'preview-import', { data, filename: name });
-      } catch {
+        const file = await selectFile();
+        if (file.size > Number(this.el.dataset.maxFileBytes)) {
+          this.pushEventTo(this.el, 'import-file-error', { code: 'too_large' });
+          return;
+        }
+
+        const response = await fetch(this.el.dataset.uploadUrl!, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'content-type': 'application/octet-stream',
+            'x-csrf-token': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+            'x-import-target': this.el.dataset.uploadToken!,
+            'x-file-name': encodeURIComponent(file.name),
+          },
+          body: file,
+        });
+
+        if (!response.ok || response.redirected) {
+          this.pushEventTo(this.el, 'import-file-error', {
+            code: response.status === 413 ? 'too_large' : 'invalid_file',
+          });
+        }
+      } catch (error) {
+        if (error instanceof FileSelectionCancelledError) return;
         this.pushEventTo(this.el, 'import-file-error', {});
+      } finally {
+        this.uploading = false;
       }
     };
 

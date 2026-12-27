@@ -55,16 +55,25 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
     {:ok, socket}
   end
 
+  def update(%{uploaded_file: params}, socket) do
+    {:noreply, socket} = with_admin(socket, fn _map -> preview_import(params, socket) end)
+    {:ok, socket}
+  end
+
   def update(assigns, socket), do: {:ok, assign(socket, assigns)}
 
   @impl true
   def handle_event(event, params, socket) do
+    with_admin(socket, fn map -> handle_transfer_event(event, params, map, socket) end)
+  end
+
+  defp with_admin(socket, callback) do
     case WandererApp.Maps.check_user_can_edit_map(
            socket.assigns.map_slug,
            socket.assigns.current_user
          ) do
       {:ok, map} ->
-        handle_transfer_event(event, params, map, socket)
+        callback.(map)
 
       _ ->
         {:noreply,
@@ -112,7 +121,21 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
     end
   end
 
-  defp handle_transfer_event("preview-import", %{"data" => data} = params, _map, socket) do
+  defp handle_transfer_event("preview-import", _params, _map, socket), do: invalid_file(socket)
+
+  defp handle_transfer_event("import-file-error", %{"code" => "too_large"}, _map, socket),
+    do: invalid_file(socket, "Map import file must not exceed 10 MiB.")
+
+  defp handle_transfer_event("import-file-error", _params, _map, socket), do: invalid_file(socket)
+
+  defp handle_transfer_event("cancel-import", _params, _map, socket),
+    do: {:noreply, assign(socket, pending_import: nil, import_filename: nil, pending_counts: %{})}
+
+  defp handle_transfer_event("confirm-import", _params, map, socket) do
+    import_document(map, socket.assigns.pending_import, socket)
+  end
+
+  defp preview_import(%{"data" => data} = params, socket) do
     case Transfer.normalize_document(data) do
       {:ok, document} ->
         {:noreply,
@@ -130,15 +153,6 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
       _ ->
         invalid_file(socket)
     end
-  end
-
-  defp handle_transfer_event("import-file-error", _params, _map, socket), do: invalid_file(socket)
-
-  defp handle_transfer_event("cancel-import", _params, _map, socket),
-    do: {:noreply, assign(socket, pending_import: nil, import_filename: nil, pending_counts: %{})}
-
-  defp handle_transfer_event("confirm-import", _params, map, socket) do
-    import_document(map, socket.assigns.pending_import, socket)
   end
 
   defp import_document(_map, nil, socket), do: invalid_file(socket)
@@ -244,6 +258,14 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
       |> assign(:maintenance_busy?, maintenance_busy?)
       |> assign(:section_title, Map.fetch!(@operation_titles, assigns.operation))
       |> assign(
+        :upload_token,
+        WandererAppWeb.MapImportController.upload_token(
+          map_id,
+          assigns.current_user.id,
+          assigns.id
+        )
+      )
+      |> assign(
         :import_locked,
         assigns.operation == :import and
           (is_nil(assigns.pending_import) or not maintenance_enabled? or maintenance_busy?)
@@ -257,7 +279,14 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
       )
 
     ~H"""
-    <section id={@id} phx-hook="MapContentsTransfer" class="flex min-w-0 flex-col gap-3">
+    <section
+      id={@id}
+      phx-hook="MapContentsTransfer"
+      data-upload-url={~p"/maps/#{@map_slug}/import-file"}
+      data-upload-token={@upload_token}
+      data-max-file-bytes={WandererAppWeb.MapImportController.max_file_bytes()}
+      class="flex min-w-0 flex-col gap-3"
+    >
       <header class="min-w-0">
         <SettingsSeparator.separator label={@section_title} />
         <p :if={@operation == :export} class="mt-2 text-xs font-normal leading-5 opacity-70">
@@ -320,6 +349,7 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
                 checked={@options[key]}
               />
             </div>
+
             <.input
               :if={@operation == :import}
               type="checkbox"
@@ -342,17 +372,21 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
           ]}
         >
           <h4 class="text-[13px] font-medium">Import into {@map_slug}</h4>
+
           <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
             <div :for={{key, label} <- @count_labels} class="flex justify-between gap-3">
               <dt>{label}</dt>
+
               <dd>{@pending_counts[key] || 0}</dd>
             </div>
           </dl>
+
           <p class="text-xs font-normal leading-5 opacity-70">
             Selected map configuration and defaults apply to everyone using the map.
             <span :if={@options.overwrite_existing}>Matching records will be updated.</span>
             <span :if={not @options.overwrite_existing}>Existing records are preserved.</span>
           </p>
+
           <div class="flex flex-wrap justify-end gap-3">
             <.button
               type="button"
@@ -362,6 +396,7 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
             >
               Cancel
             </.button>
+
             <.button
               type="button"
               phx-click="confirm-import"
@@ -371,12 +406,13 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
               outlined={false}
               disabled={@import_locked}
             >
-              <.icon name="hero-arrow-up-tray-solid" />
-              <span>Confirm import</span>
+              <.icon name="hero-arrow-up-tray-solid" /> <span>Confirm import</span>
             </.button>
           </div>
         </div>
+
         <p :if={@message} role="status" class="text-[13px]">{@message}</p>
+
         <p :if={@error} role="alert" class="text-[13px]">{@error}</p>
 
         <.action_panel
@@ -386,8 +422,7 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
           description="Save the selected map content as a JSON file."
         >
           <.button type="button" phx-click="export-map" phx-target={@myself} outlined={false}>
-            <.icon name="hero-arrow-down-tray-solid" />
-            <span>Export map</span>
+            <.icon name="hero-arrow-down-tray-solid" /> <span>Export map</span>
           </.button>
         </.action_panel>
       </div>
@@ -429,7 +464,9 @@ defmodule WandererAppWeb.Maps.MapSettings.MapContentsTransfer do
         >
           {@title}
         </p>
+
         <p class="mt-0.5 text-xs font-normal leading-5 opacity-70">{@description}</p>
+
         <p :if={@notice} role="alert" class="mt-0.5 text-xs font-normal leading-5 text-red-400">
           {@notice}
         </p>

@@ -112,7 +112,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
 
   test "a valid file cannot be confirmed outside maintenance", context do
     {:noreply, loaded} =
-      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, context.socket)
+      preview_import(%{"data" => @document}, context.socket)
 
     {:noreply, blocked} = MapContentsTransfer.handle_event("confirm-import", %{}, loaded)
     assert blocked.assigns.error =~ "Enable Maintenance mode"
@@ -125,10 +125,20 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert exported.private.live_temp[:push_events] != nil
 
     assert {:noreply, preview} =
-             MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, socket)
+             preview_import(%{"data" => @document}, socket)
 
     assert preview.assigns.pending_import["version"] == 1
     assert preview.assigns.pending_counts.systems == 0
+  end
+
+  test "file contents cannot be supplied through the former LiveView upload event", %{
+    socket: socket
+  } do
+    assert {:noreply, rejected} =
+             MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, socket)
+
+    assert rejected.assigns.pending_import == nil
+    assert rejected.assigns.error
   end
 
   test "revoking admin access after preview blocks confirmation", %{
@@ -136,7 +146,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     member: member
   } do
     {:noreply, socket} =
-      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, socket)
+      preview_import(%{"data" => @document}, socket)
 
     {:ok, _} = WandererApp.Api.AccessListMember.update_role(member, %{role: :member})
 
@@ -152,7 +162,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert :ok = WandererApp.Map.Maintenance.enable(map.id)
 
     {:noreply, socket} =
-      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, socket)
+      preview_import(%{"data" => @document}, socket)
 
     assert {:noreply, imported} = MapContentsTransfer.handle_event("confirm-import", %{}, socket)
     assert imported.assigns.error == nil
@@ -173,8 +183,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
 
   test "admin receives a validation error for a settings file", %{socket: socket} do
     assert {:noreply, result} =
-             MapContentsTransfer.handle_event(
-               "preview-import",
+             preview_import(
                %{"data" => %{"widgets" => []}},
                socket
              )
@@ -197,7 +206,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     }
 
     {:noreply, socket} =
-      MapContentsTransfer.handle_event("preview-import", %{"data" => document}, socket)
+      preview_import(%{"data" => document}, socket)
 
     assert socket.assigns.pending_counts.systems == 2
     assert socket.assigns.pending_counts.connections == 1
@@ -263,7 +272,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
       )
 
     {:noreply, import_socket} =
-      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, context.socket)
+      preview_import(%{"data" => @document}, context.socket)
 
     {:noreply, export_socket} =
       MapContentsTransfer.handle_event(
@@ -319,7 +328,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert unchanged.assigns.options == context.socket.assigns.options
 
     {:noreply, loaded} =
-      MapContentsTransfer.handle_event("preview-import", %{"data" => @document}, context.socket)
+      preview_import(%{"data" => @document}, context.socket)
 
     still_locked = render.(loaded)
     assert length(Floki.find(still_locked, "button[phx-click=confirm-import][disabled]")) == 1
@@ -335,7 +344,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert length(Floki.find(render.(cancelled), "fieldset[disabled]")) == 1
 
     {:noreply, invalid} =
-      MapContentsTransfer.handle_event("preview-import", %{"data" => %{}}, loaded)
+      preview_import(%{"data" => %{}}, loaded)
 
     assert invalid.assigns.pending_import == nil
     assert length(Floki.find(render.(invalid), "button[phx-click=confirm-import][disabled]")) == 1
@@ -345,8 +354,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     filename = "Тестовая карта <demo>.json"
 
     {:noreply, loaded} =
-      MapContentsTransfer.handle_event(
-        "preview-import",
+      preview_import(
         %{
           "data" => @document,
           "filename" => filename
@@ -374,8 +382,7 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
     assert cancelled.assigns.import_filename == nil
 
     {:noreply, invalid} =
-      MapContentsTransfer.handle_event(
-        "preview-import",
+      preview_import(
         %{
           "data" => %{},
           "filename" => "invalid.json"
@@ -394,5 +401,10 @@ defmodule WandererAppWeb.MapContentsTransferPermissionsTest do
              MapContentsTransfer.update(%{import_result: {context.map.id, {:ok, %{}}}}, imported)
 
     assert finished.assigns.import_filename == nil
+  end
+
+  defp preview_import(params, socket) do
+    {:ok, socket} = MapContentsTransfer.update(%{uploaded_file: params}, socket)
+    {:noreply, socket}
   end
 end

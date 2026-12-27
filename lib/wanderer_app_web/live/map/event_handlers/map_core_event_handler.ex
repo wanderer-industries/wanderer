@@ -254,45 +254,11 @@ defmodule WandererAppWeb.MapCoreEventHandler do
     end
   end
 
-  def handle_ui_event(
-        "import_map_data",
-        %{"data" => data} = params,
-        %{
-          assigns: %{
-            map_id: map_id,
-            current_user: %{id: current_user_id},
-            has_tracked_characters?: true,
-            main_character_id: main_character_id,
-            user_permissions: %{admin_map: true}
-          }
-        } = socket
-      )
-      when not is_nil(main_character_id) do
-    case WandererApp.Map.Operations.Transfer.import(
-           map_id,
-           data,
-           current_user_id,
-           main_character_id,
-           WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
-         ) do
-      {:ok, stats} ->
-        {:reply, %{result: stats}, socket}
-
-      {:error, {:unsupported_version, version}} ->
-        {:reply, %{error: "Unsupported export version: #{version}"}, socket}
-
-      {:error, error} ->
-        Logger.error(fn -> "Failed to import map #{map_id}: #{inspect(error)}" end)
-
-        {:reply, %{error: "Failed to import map data"}, socket}
-    end
-  end
-
   def handle_ui_event("export_map_data", _params, socket),
     do: {:reply, %{error: "You don't have permission to export map data"}, socket}
 
   def handle_ui_event("import_map_data", _params, socket),
-    do: {:reply, %{error: "You don't have permission to import map data"}, socket}
+    do: {:reply, %{error: "Upload map files through Map Settings using HTTP."}, socket}
 
   def handle_ui_event(
         "get_user_settings",

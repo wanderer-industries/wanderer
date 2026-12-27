@@ -547,6 +547,7 @@ defmodule WandererAppWeb.Router do
 
     get "/", RedirectController, :redirect_authenticated
     get "/last", MapsController, :last
+    post "/maps/:slug/import-file", MapImportController, :create
 
     live_session :authenticated,
       on_mount: [
