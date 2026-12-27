@@ -2,6 +2,15 @@
 
 <!-- changelog -->
 
+## [v1.107.1](https://github.com/wanderer-industries/wanderer/compare/v1.107.0...v1.107.1) (2026-12-27)
+
+
+
+
+### Bug Fixes:
+
+* map: Resolve import write failures and improve insertion performance
+
 ## [v1.107.0](https://github.com/wanderer-industries/wanderer/compare/v1.106.0...v1.107.0) (2026-12-27)
 
 
