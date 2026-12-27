@@ -2,9 +2,8 @@ import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
 import { useCallback, useRef, useState } from 'react';
 import { Toast } from 'primereact/toast';
 import { OutCommand } from '@/hooks/Mapper/types';
-import { Divider } from 'primereact/divider';
 import { callToastError, callToastSuccess, callToastWarn } from '@/hooks/Mapper/helpers';
-import { WdButton } from '@/hooks/Mapper/components/ui-kit';
+import { WdButton, WdSeparator } from '@/hooks/Mapper/components/ui-kit';
 
 type SaveDefaultSettingsReturn = { success: boolean; error: string };
 
@@ -59,7 +58,7 @@ export const DefaultSettings = () => {
 
   return (
     <>
-      <Divider />
+      <WdSeparator className="my-4" />
       <div className="w-full h-full flex flex-col gap-5">
         <h3 className="text-lg font-semibold">Default Settings (Admin Only)</h3>
 

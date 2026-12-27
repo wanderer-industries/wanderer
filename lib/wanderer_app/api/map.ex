@@ -30,6 +30,11 @@ defmodule WandererApp.Api.Map do
     end
   end
 
+  changes do
+    change {WandererApp.Api.Changes.RequireMapAvailable, via: :self},
+      on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("maps_v1")

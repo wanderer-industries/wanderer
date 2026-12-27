@@ -6,6 +6,74 @@ defmodule WandererApp.Cache do
 
   require Logger
 
+  # Keep late asynchronous results from recreating an unloaded map's cache entries.
+  defoverridable put: 3,
+                 put_new: 3,
+                 put_new!: 3,
+                 replace: 3,
+                 replace!: 3,
+                 delete: 2,
+                 take: 2,
+                 take!: 2,
+                 expire: 2,
+                 touch: 1,
+                 get_and_update: 3,
+                 update: 4,
+                 incr: 3,
+                 decr: 3,
+                 put_all: 2,
+                 put_new_all: 2
+
+  def put(key, value, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, value, opts) end)
+
+  def put_new(key, value, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, value, opts) end)
+
+  def put_new!(key, value, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, value, opts) end)
+
+  def replace(key, value, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, value, opts) end)
+
+  def replace!(key, value, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, value, opts) end)
+
+  def delete(key, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, opts) end)
+
+  def take(key, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, opts) end)
+
+  def take!(key, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, opts) end)
+
+  def expire(key, ttl),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, ttl) end)
+
+  def touch(key),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key) end)
+
+  def get_and_update(key, fun, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, fun, opts) end)
+
+  def update(key, initial, fun, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, initial, fun, opts) end)
+
+  def incr(key, amount, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, amount, opts) end)
+
+  def decr(key, amount, opts),
+    do: WandererApp.Map.Maintenance.cache_write(key, fn -> super(key, amount, opts) end)
+
+  def put_all(entries, opts) do
+    WandererApp.Map.Maintenance.cache_many_write(entries, fn allowed -> super(allowed, opts) end)
+  end
+
+  def put_new_all(entries, opts) do
+    WandererApp.Map.Maintenance.cache_many_write(entries, fn allowed -> super(allowed, opts) end)
+  end
+
   def lookup(key, default \\ nil)
 
   def lookup({id, key}, default) when is_binary(id) and (is_binary(key) or is_atom(key)),

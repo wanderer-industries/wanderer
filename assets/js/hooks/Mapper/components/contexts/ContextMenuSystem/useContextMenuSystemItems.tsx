@@ -47,7 +47,6 @@ export const useContextMenuSystemItems = ({
   const getJumpMenu = useJumpMenu({ onJumpFrom, onJumpTo });
   const getWaypointMenu = useWaypointMenu(onWaypointSet);
   const canLockSystem = useMapCheckPermissions([UserPermission.LOCK_SYSTEM]);
-  const canManageSystem = useMapCheckPermissions([UserPermission.UPDATE_SYSTEM]);
   const canDeleteSystem = useMapCheckPermissions([UserPermission.DELETE_SYSTEM]);
   const getUserRoutes = useUserRoute({ userHubs, systemId, onUserHubToggle });
 
@@ -77,6 +76,8 @@ export const useContextMenuSystemItems = ({
     if (!system || !systemId) {
       return [];
     }
+
+    const jumpItems = getJumpMenu(systemId, systemStaticInfo.system_class);
 
     return [
       {
@@ -109,8 +110,7 @@ export const useContextMenuSystemItems = ({
         command: onHubToggle,
       },
       ...getUserRoutes(),
-      { separator: true },
-      ...getJumpMenu(systemId, systemStaticInfo.system_class),
+      ...(jumpItems.length > 0 ? [{ separator: true }, ...jumpItems] : []),
       { separator: true },
       {
         command: () => onTogglePing(PingType.Rally, systemId, ping?.id, hasPing),
@@ -150,7 +150,7 @@ export const useContextMenuSystemItems = ({
             },
           ]
         : []),
-      ...(!system.locked && canManageSystem
+      ...(!system.locked && canLockSystem
         ? [
             {
               label: 'Lock',
@@ -198,7 +198,6 @@ export const useContextMenuSystemItems = ({
     hubs,
     onHubToggle,
     canLockSystem,
-    canManageSystem,
     onLockToggle,
     canDeleteSystem,
     onDeleteSystem,

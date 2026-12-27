@@ -8,6 +8,7 @@ defmodule WandererApp.Map do
   require Logger
 
   @map_state_cache :map_state_cache
+  alias WandererApp.Map.Maintenance
   # Default plan indicates no active subscription (free tier)
   @default_subscription_plan :alpha
 
@@ -78,25 +79,38 @@ defmodule WandererApp.Map do
   end
 
   def update_map(map_id, map_update) do
-    Cachex.get_and_update(:map_cache, map_id, fn map ->
-      case map do
-        nil ->
-          {:commit, map_update}
+    Maintenance.runtime_write(map_id, fn ->
+      Cachex.get_and_update(:map_cache, map_id, fn map ->
+        case map do
+          nil ->
+            {:commit, map_update}
 
-        _ ->
-          {:commit, Map.merge(map, map_update)}
-      end
+          _ ->
+            {:commit, Map.merge(map, map_update)}
+        end
+      end)
     end)
   end
 
   def get_map_state(map_id, init_if_empty? \\ true) do
+    if Maintenance.runtime_allowed?(map_id) do
+      do_get_map_state(map_id, init_if_empty?)
+    else
+      {:error, :maintenance}
+    end
+  end
+
+  defp do_get_map_state(map_id, init_if_empty?) do
     case Cachex.get(@map_state_cache, map_id) do
       {:ok, nil} ->
         case init_if_empty? do
           true ->
             map_state = WandererApp.Map.Server.Impl.do_init_state(map_id: map_id)
-            Cachex.put(@map_state_cache, map_id, map_state)
-            {:ok, map_state}
+
+            Maintenance.runtime_write(map_id, fn ->
+              Cachex.put(@map_state_cache, map_id, map_state)
+              {:ok, map_state}
+            end)
 
           _ ->
             {:ok, nil}
@@ -112,6 +126,9 @@ defmodule WandererApp.Map do
       {:ok, map_state} ->
         map_state
 
+      {:error, :maintenance} ->
+        raise "Map is in maintenance mode"
+
       _ ->
         Logger.error("Failed to get map_state #{map_id}")
         throw("Failed to get map_state #{map_id}")
@@ -120,15 +137,17 @@ defmodule WandererApp.Map do
 
   def update_map_state(map_id, state_update),
     do:
-      Cachex.get_and_update(@map_state_cache, map_id, fn map_state ->
-        case map_state do
-          nil ->
-            new_state = WandererApp.Map.Server.Impl.do_init_state(map_id: map_id)
-            {:commit, Map.merge(new_state, state_update)}
+      Maintenance.runtime_write(map_id, fn ->
+        Cachex.get_and_update(@map_state_cache, map_id, fn map_state ->
+          case map_state do
+            nil ->
+              new_state = WandererApp.Map.Server.Impl.do_init_state(map_id: map_id)
+              {:commit, Map.merge(new_state, state_update)}
 
-          _ ->
-            {:commit, Map.merge(map_state, state_update)}
-        end
+            _ ->
+              {:commit, Map.merge(map_state, state_update)}
+          end
+        end)
       end)
 
   def delete_map_state(map_id), do: Cachex.del(@map_state_cache, map_id)

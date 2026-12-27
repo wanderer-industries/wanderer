@@ -1,6 +1,8 @@
 import { SystemView } from '@/hooks/Mapper/components/ui-kit/SystemView';
 import { WdButton } from '@/hooks/Mapper/components/ui-kit/WdButton.tsx';
 import { WdDialog } from '@/hooks/Mapper/components/ui-kit/WdDialog.tsx';
+import clsx from 'clsx';
+import styles from './WdSystemSelectionDialog.module.scss';
 
 export interface WdSystemSelectionDialogProps {
   visible: boolean;
@@ -35,16 +37,24 @@ export const WdSystemSelectionDialog = ({
           <WdButton label="Add system" icon="pi pi-plus" size="small" text className="px-1 py-[4px]" onClick={onAdd} />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto border border-stone-800 custom-scrollbar">
+        <div
+          className={clsx(
+            'custom-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-auto rounded-sm border p-1',
+            styles.systemsList,
+          )}
+        >
           {selectedSystemIds.map(systemId => (
             <div
               key={systemId}
-              className="flex items-center justify-between border-b border-stone-800/80 py-1.5 pl-3 pr-2 text-xs hover:bg-stone-800/40"
+              className={clsx(
+                'flex shrink-0 items-center justify-between rounded-sm border px-3 py-1.5 text-xs',
+                styles.systemRow,
+              )}
             >
               <SystemView systemId={systemId.toString()} showCustomName hideRegion compact />
               <button
                 type="button"
-                className="pi pi-trash text-xs text-stone-500 hover:text-red-400"
+                className={clsx('pi pi-trash shrink-0 text-xs', styles.removeButton)}
                 aria-label="Remove system"
                 onClick={() => onRemove(systemId)}
               />

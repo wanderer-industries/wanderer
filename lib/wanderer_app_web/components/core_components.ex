@@ -294,7 +294,7 @@ defmodule WandererAppWeb.CoreComponents do
     <button
       type={@type}
       class={[
-        "phx-submit-loading:opacity-75 p-button p-component p-button-sm",
+        "phx-submit-loading:opacity-75 p-button p-component p-button-sm inline-flex items-center justify-center align-middle",
         classes(
           "p-button-outlined": @outlined,
           "p-button-warning": @severity == "warning",
@@ -305,7 +305,9 @@ defmodule WandererAppWeb.CoreComponents do
       data={@data}
       {@rest}
     >
-      {render_slot(@inner_block)}
+      <span class="ui-button-content inline-flex items-center justify-center gap-2">
+        {render_slot(@inner_block)}
+      </span>
     </button>
     """
   end

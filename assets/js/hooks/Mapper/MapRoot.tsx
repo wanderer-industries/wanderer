@@ -10,6 +10,7 @@ import { MapRootContent } from '@/hooks/Mapper/components/mapRootContent/MapRoot
 import { MapRootProvider } from '@/hooks/Mapper/mapRootProvider';
 import './common-styles/main.scss';
 import { ToastProvider } from '@/hooks/Mapper/ToastProvider.tsx';
+import { MapMaintenanceNotice } from './components/MapMaintenanceNotice';
 
 const ErrorFallback = () => {
   return <div className="!z-100 absolute w-screen h-screen bg-transparent"></div>;
@@ -21,7 +22,7 @@ export default function MapRoot({ hooks }) {
 
   const mapperHandlerRefs = useRef([providerRef]);
 
-  const { handleCommand, handleMapEvent } = useMapperHandlers(mapperHandlerRefs.current, hooksRef);
+  const { handleCommand, handleMapEvent, maintenanceEnabled } = useMapperHandlers(mapperHandlerRefs.current, hooksRef);
 
   const logError = useCallback((error: Error, info: ErrorInfo) => {
     if (!hooksRef.current) {
@@ -40,15 +41,18 @@ export default function MapRoot({ hooks }) {
 
   return (
     <PrimeReactProvider>
-      <ToastProvider>
-        <MapRootProvider fwdRef={providerRef} outCommand={handleCommand}>
-          <ErrorBoundary FallbackComponent={ErrorFallback} onError={logError}>
-            <ReactFlowProvider>
-              <MapRootContent />
-            </ReactFlowProvider>
-          </ErrorBoundary>
-        </MapRootProvider>
-      </ToastProvider>
+      {maintenanceEnabled && <MapMaintenanceNotice />}
+      {!maintenanceEnabled && (
+        <ToastProvider>
+          <MapRootProvider fwdRef={providerRef} outCommand={handleCommand}>
+            <ErrorBoundary FallbackComponent={ErrorFallback} onError={logError}>
+              <ReactFlowProvider>
+                <MapRootContent />
+              </ReactFlowProvider>
+            </ErrorBoundary>
+          </MapRootProvider>
+        </ToastProvider>
+      )}
     </PrimeReactProvider>
   );
 }

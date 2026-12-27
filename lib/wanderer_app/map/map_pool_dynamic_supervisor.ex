@@ -21,6 +21,15 @@ defmodule WandererApp.Map.MapPoolDynamicSupervisor do
   end
 
   def start_map(map_id) do
+    if not WandererApp.Map.Maintenance.enabled?(map_id) or
+         WandererApp.Map.Maintenance.restarting?(map_id) do
+      do_start_map(map_id)
+    else
+      {:error, :maintenance}
+    end
+  end
+
+  defp do_start_map(map_id) do
     case Registry.lookup(@registry, WandererApp.Map.MapPool) do
       [] ->
         start_child([map_id], 0)
@@ -31,6 +40,7 @@ defmodule WandererApp.Map.MapPoolDynamicSupervisor do
             start_child([map_id], pools |> Enum.count())
 
           pid ->
+            WandererApp.Map.Maintenance.handoff_restart(map_id, pid)
             result = GenServer.call(pid, {:start_map, map_id}, @genserver_call_timeout)
 
             case result do
@@ -172,10 +182,12 @@ defmodule WandererApp.Map.MapPoolDynamicSupervisor do
     # Pass both UUID and map_ids to the pool for crash recovery support
     case DynamicSupervisor.start_child(@name, {WandererApp.Map.MapPool, {uuid, map_ids}}) do
       {:ok, pid} ->
+        Enum.each(map_ids, &WandererApp.Map.Maintenance.handoff_restart(&1, pid))
         Logger.info("Starting map pool #{uuid}, total map_pools: #{pools_count + 1}")
         {:ok, pid}
 
       {:error, {:already_started, pid}} ->
+        Enum.each(map_ids, &WandererApp.Map.Maintenance.handoff_restart(&1, pid))
         {:ok, pid}
     end
   end

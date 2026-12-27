@@ -30,6 +30,10 @@ defmodule WandererApp.Api.MapDiscordNotification do
   # bigint[] column. Reject invalid IDs before they become storage errors.
   @max_postgres_bigint 9_223_372_036_854_775_807
 
+  changes do
+    change WandererApp.Api.Changes.RequireMapAvailable, on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_discord_notifications_v1")

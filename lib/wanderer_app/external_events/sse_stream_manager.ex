@@ -29,6 +29,11 @@ defmodule WandererApp.ExternalEvents.SseStreamManager do
     GenServer.cast(__MODULE__, {:broadcast_event, map_id, event_json})
   end
 
+  def pause_map(map_id) do
+    if Process.whereis(__MODULE__), do: GenServer.call(__MODULE__, {:pause_map, map_id})
+    :ok
+  end
+
   @doc """
   Adds a new SSE client connection.
   Returns {:ok, ref} on success, {:error, reason} on failure.
@@ -85,7 +90,7 @@ defmodule WandererApp.ExternalEvents.SseStreamManager do
   @impl true
   def handle_call({:add_client, map_id, api_key, client_pid, event_filter}, _from, state) do
     # Check if feature is enabled
-    unless state.enabled == true do
+    unless state.enabled == true and not WandererApp.Map.Maintenance.enabled?(map_id) do
       {:reply, {:error, :sse_disabled}, state}
     else
       # Check connection limits
@@ -116,6 +121,18 @@ defmodule WandererApp.ExternalEvents.SseStreamManager do
     end
   end
 
+  def handle_call({:pause_map, map_id}, _from, state) do
+    state =
+      Enum.reduce(Map.get(state.connections, map_id, %{}), state, fn {api_key, clients}, state ->
+        Enum.reduce(clients, state, fn client, state ->
+          send(client.pid, :map_maintenance)
+          remove_connection_from_state(state, map_id, api_key, client.pid)
+        end)
+      end)
+
+    {:reply, :ok, state}
+  end
+
   @impl true
   def handle_call(:get_stats, _from, state) do
     total_connections =
@@ -143,7 +160,10 @@ defmodule WandererApp.ExternalEvents.SseStreamManager do
   @impl true
   def handle_cast({:broadcast_event, map_id, event_json}, state) do
     # Get all connections for this map
-    connections = get_map_connections(state, map_id)
+    connections =
+      if WandererApp.Map.Maintenance.enabled?(map_id),
+        do: [],
+        else: get_map_connections(state, map_id)
 
     # Send event to each connection that should receive it
     Enum.each(connections, fn connection_info ->

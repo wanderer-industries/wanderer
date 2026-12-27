@@ -2,7 +2,7 @@ import usePageVisibility from '@/hooks/Mapper/hooks/usePageVisibility.ts';
 import debounce from 'lodash.debounce';
 
 import { MapHandlers } from '@/hooks/Mapper/types/mapHandlers.ts';
-import { RefObject, useCallback, useEffect, useRef } from 'react';
+import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
 // const inIndex = 0;
 // const prevEventTime = +new Date();
@@ -11,6 +11,8 @@ const LAST_VERSION_KEY = 'wandererLastVersion';
 // @ts-ignore
 export const useMapperHandlers = (handlerRefs: RefObject<MapHandlers>[], hooksRef: RefObject<any>) => {
   const visible = usePageVisibility();
+  const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
+  const maintenanceRef = useRef(false);
 
   const wasHiddenOnce = useRef(false);
   const visibleRef = useRef(visible);
@@ -40,6 +42,9 @@ export const useMapperHandlers = (handlerRefs: RefObject<MapHandlers>[], hooksRe
   const handleCommand = useCallback(
     // @ts-ignore
     async ({ type, data }) => {
+      if (maintenanceRef.current) {
+        return { error: 'map_maintenance' };
+      }
       if (!hooksRef.current) {
         return;
       }
@@ -62,6 +67,12 @@ export const useMapperHandlers = (handlerRefs: RefObject<MapHandlers>[], hooksRe
   const eventTick = useCallback(
     debounce(() => {
       if (eventsBufferRef.current.length === 0) {
+        return;
+      }
+
+      // A full init may arrive before the freshly mounted provider has its ref.
+      if (!handlerRefs.some(ref => ref.current)) {
+        eventTick();
         return;
       }
 
@@ -88,6 +99,26 @@ export const useMapperHandlers = (handlerRefs: RefObject<MapHandlers>[], hooksRe
 
   // @ts-ignore
   const handleMapEvent = useCallback(({ type, body }) => {
+    const maintenanceInit = type === 'init' && body?.maintenance?.enabled === true;
+    if (type === 'maintenance' || maintenanceInit) {
+      if (body?.enabled === true || maintenanceInit) {
+        maintenanceRef.current = true;
+        eventsBufferRef.current = [];
+        eventTickRef.current.cancel();
+        setMaintenanceEnabled(true);
+      }
+      // Keep the notice until a full init arrives after maintenance is disabled.
+      return;
+    }
+
+    if (type === 'init') {
+      maintenanceRef.current = false;
+      setMaintenanceEnabled(false);
+    }
+
+    if (maintenanceRef.current) {
+      return;
+    }
     // TODO - do not delete THIS code it needs for debug
     // const currentTime = +new Date();
     // const timeDiff = currentTime - prevEventTime;
@@ -101,6 +132,14 @@ export const useMapperHandlers = (handlerRefs: RefObject<MapHandlers>[], hooksRe
     eventsBufferRef.current.push({ type, body });
     eventTickRef.current();
   }, []);
+
+  useEffect(
+    () => () => {
+      eventTickRef.current.cancel();
+      eventsBufferRef.current = [];
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!visible && !wasHiddenOnce.current) {
@@ -119,5 +158,5 @@ export const useMapperHandlers = (handlerRefs: RefObject<MapHandlers>[], hooksRe
     hooksRef.current.pushEventAsync('ui_loaded', { version: localStorage.getItem(LAST_VERSION_KEY) });
   }, [hooksRef.current, visible]);
 
-  return { handleCommand, handleMapEvent };
+  return { handleCommand, handleMapEvent, maintenanceEnabled };
 };
