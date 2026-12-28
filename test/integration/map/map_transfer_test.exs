@@ -73,6 +73,45 @@ defmodule WandererApp.Map.MapTransferTest do
       cleanup_test_data(target.map_id)
     end
 
+    test "without signatures, no system comes out linked to a signature the target never gets" do
+      source = start_test_map()
+      target = start_test_map()
+
+      seed_source_map(source)
+
+      Server.update_system_linked_sig_eve_id(source.map_id, %{
+        solar_system_id: @system_a,
+        linked_sig_eve_id: "ABC-123"
+      })
+
+      {:ok, document} = Transfer.export(source.map_id, include_signatures: false)
+
+      assert document["signatures"] == []
+      refute Enum.any?(document["systems"], &Map.has_key?(&1, "linked_sig_eve_id"))
+
+      # a document exported with signatures, imported without them, must not carry the link
+      # over either
+      {:ok, full_document} = Transfer.export(source.map_id)
+
+      assert Enum.any?(full_document["systems"], &(&1["linked_sig_eve_id"] == "ABC-123"))
+
+      {:ok, stats} =
+        import_map(target.map_id, full_document, target.user_id, target.character_id,
+          include_signatures: false
+        )
+
+      assert stats.signatures == 0
+
+      {:ok, system} =
+        WandererApp.MapSystemRepo.get_by_map_and_solar_system_id(target.map_id, @system_a)
+
+      assert system.linked_sig_eve_id in [nil, ""]
+      assert {:ok, []} = MapSystemSignature.by_system_id(system.id)
+
+      cleanup_test_data(source.map_id)
+      cleanup_test_data(target.map_id)
+    end
+
     test "a second import of the same document adds nothing and says so" do
       source = start_test_map()
       target = start_test_map()
