@@ -488,9 +488,18 @@ defmodule WandererApp.Map do
 
   def add_systems!(map, []), do: map
 
-  def add_systems!(%{map_id: map_id} = map, [system | rest]) do
-    :ok = add_system(map_id, system)
-    add_systems!(map, rest)
+  # Writes the cache once: every cache read and write copies the whole map
+  def add_systems!(%{map_id: map_id} = map, new_systems) do
+    systems = map_id |> get_map!() |> Map.get(:systems, Map.new())
+
+    systems =
+      Enum.reduce(new_systems, systems, fn %{solar_system_id: solar_system_id} = system, acc ->
+        Map.put_new(acc, solar_system_id, system)
+      end)
+
+    update_map(map_id, %{systems: systems})
+
+    map
   end
 
   def add_system(map_id, %{solar_system_id: solar_system_id} = system) do
@@ -575,17 +584,22 @@ defmodule WandererApp.Map do
 
   def add_connections!(map, []), do: map
 
-  def add_connections!(%{map_id: map_id} = map, [connection | rest]) do
-    case add_connection(map_id, connection) do
-      :ok ->
-        add_connections!(map, rest)
+  def add_connections!(%{map_id: map_id} = map, new_connections) do
+    connections = map_id |> get_map!() |> Map.get(:connections, Map.new())
 
-      {:error, :already_exists} ->
-        connection
-        |> WandererApp.MapConnectionRepo.destroy!()
+    connections =
+      Enum.reduce(new_connections, connections, fn connection, acc ->
+        if is_connection_exist?(acc, connection) do
+          acc
+        else
+          %{solar_system_source: source, solar_system_target: target} = connection
+          Map.put(acc, "#{source}_#{target}", connection)
+        end
+      end)
 
-        add_connections!(map, rest)
-    end
+    update_map(map_id, %{connections: connections})
+
+    map
   end
 
   def add_connection(
