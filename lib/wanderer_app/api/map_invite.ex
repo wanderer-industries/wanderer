@@ -5,6 +5,10 @@ defmodule WandererApp.Api.MapInvite do
     domain: WandererApp.Api,
     data_layer: AshPostgres.DataLayer
 
+  changes do
+    change WandererApp.Api.Changes.RequireMapAvailable, on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_invites_v1")

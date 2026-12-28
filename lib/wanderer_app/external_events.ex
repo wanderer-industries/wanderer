@@ -54,6 +54,12 @@ defmodule WandererApp.ExternalEvents do
   """
   @spec broadcast(String.t(), Event.event_type(), map()) :: :ok
   def broadcast(map_id, event_type, payload) when is_binary(map_id) and is_map(payload) do
+    if WandererApp.Map.Maintenance.runtime_allowed?(map_id),
+      do: do_broadcast(map_id, event_type, payload),
+      else: :ok
+  end
+
+  defp do_broadcast(map_id, event_type, payload) do
     log_message = "ExternalEvents.broadcast called - map: #{map_id}, type: #{event_type}"
 
     Logger.debug(fn -> log_message end)

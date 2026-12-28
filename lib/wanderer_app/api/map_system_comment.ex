@@ -7,6 +7,11 @@ defmodule WandererApp.Api.MapSystemComment do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshJsonApi.Resource]
 
+  changes do
+    change {WandererApp.Api.Changes.RequireMapAvailable, via: :system},
+      on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_system_comments_v1")
@@ -20,7 +25,7 @@ defmodule WandererApp.Api.MapSystemComment do
   end
 
   # /api/v1 exposes comments read-only (get, index, index by_system_id), so
-  # only :read is scoped. Create/destroy exist as code interfaces for internal
+  # only :read is scoped. Create/update/destroy exist for internal
   # callers, which reach them as trusted actors via the bypass.
   policies do
     bypass WandererApp.Api.Policies.MapScoped.trusted() do
@@ -86,6 +91,12 @@ defmodule WandererApp.Api.MapSystemComment do
         :text,
         :inherited_from_map_id
       ]
+    end
+
+    update :update do
+      primary? true
+      require_atomic? false
+      accept [:text]
     end
 
     read :by_system_id do

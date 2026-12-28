@@ -1,21 +1,18 @@
 import styles from './MapSettings.module.scss';
+import clsx from 'clsx';
 import { Dialog } from 'primereact/dialog';
 import { useCallback, useRef, useState } from 'react';
 import { TabPanel, TabView } from 'primereact/tabview';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
 import { OutCommand, UserPermission } from '@/hooks/Mapper/types';
-import {
-  CONNECTIONS_CHECKBOXES_PROPS,
-  DOTLAN_BEHAVIOR_SETTING,
-  SIGNATURES_CHECKBOXES_PROPS,
-  SYSTEMS_CHECKBOXES_PROPS,
-} from './constants.ts';
+import { SIGNATURES_CHECKBOXES_PROPS } from './constants.ts';
 import {
   MapSettingsProvider,
   useMapSettings,
 } from '@/hooks/Mapper/components/mapRootContent/components/MapSettings/MapSettingsProvider.tsx';
 import { WidgetsSettings } from './components/WidgetsSettings';
 import { CommonSettings } from './components/CommonSettings';
+import { NotificationSettings } from './components/NotificationSettings.tsx';
 import { BookmarksSettings } from './components/BookmarksSettings';
 import { SettingsListItem } from './types.ts';
 import { ImportExport } from './components/ImportExport.tsx';
@@ -68,33 +65,24 @@ export const MapSettingsComp = ({ visible, onHide }: MapSettingsProps) => {
       header="Map user settings"
       visible
       draggable={false}
-      className="w-[600px] h-[460px]"
+      className="w-[850px] h-[700px] max-w-[calc(100vw-2rem)]"
       contentClassName="custom-scrollbar"
       onShow={handleShow}
       onHide={handleHide}
     >
-      <div className="flex flex-col gap-3 h-full">
-        <div className="flex flex-col gap-2 h-full">
+      <div className="flex h-full min-w-0 flex-col gap-3 overflow-hidden">
+        <div className="flex h-full min-w-0 flex-col gap-2 overflow-hidden">
           <TabView
             activeIndex={activeIndex}
-            className="vertical-tabs-container h-full"
+            className={clsx('vertical-tabs-container h-full min-w-0 overflow-hidden', styles.tabViewContent)}
             onTabChange={e => setActiveIndex(e.index)}
           >
-            <TabPanel header="Common" headerClassName={styles.verticalTabHeader}>
+            <TabPanel header="Common" className="h-full" headerClassName={styles.verticalTabHeader}>
               <CommonSettings />
             </TabPanel>
 
-            <TabPanel header="Systems" headerClassName={styles.verticalTabHeader}>
-              <div className="flex h-full w-full flex-col gap-1">
-                {renderSettingsList(SYSTEMS_CHECKBOXES_PROPS)}
-                <div className="mt-3 border-t border-stone-800 pt-3 [&_.p-dropdown]:w-48">
-                  {renderSettingItem(DOTLAN_BEHAVIOR_SETTING)}
-                </div>
-              </div>
-            </TabPanel>
-
-            <TabPanel header="Connections" headerClassName={styles.verticalTabHeader}>
-              {renderSettingsList(CONNECTIONS_CHECKBOXES_PROPS)}
+            <TabPanel header="Notification" headerClassName={styles.verticalTabHeader}>
+              <NotificationSettings />
             </TabPanel>
 
             <TabPanel header="Signatures" headerClassName={styles.verticalTabHeader}>

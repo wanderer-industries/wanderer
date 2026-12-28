@@ -130,7 +130,7 @@ defmodule WandererAppWeb.Router do
         img_src: @img_src_values,
         font_src: @font_src_values,
         connect_src: @connect_src_values ++ [ws_url],
-        media_src: ~w('none'),
+        media_src: ~w('self'),
         object_src: ~w('none'),
         child_src: ~w('none'),
         frame_src: @frame_src_values,
@@ -186,6 +186,7 @@ defmodule WandererAppWeb.Router do
 
   pipeline :api_map do
     plug WandererAppWeb.Plugs.CheckMapApiKey
+    plug WandererAppWeb.Plugs.CheckMapMaintenance
     plug WandererAppWeb.Plugs.CheckMapSubscription
     plug WandererAppWeb.Plugs.AssignMapOwner
   end
@@ -194,6 +195,7 @@ defmodule WandererAppWeb.Router do
     plug WandererAppWeb.Plugs.CheckApiDisabled
     plug WandererAppWeb.Plugs.CheckSseDisabled
     plug WandererAppWeb.Plugs.CheckMapApiKey
+    plug WandererAppWeb.Plugs.CheckMapMaintenance
     plug WandererAppWeb.Plugs.CheckMapSubscription
     plug WandererAppWeb.Plugs.AssignMapOwner
   end
@@ -240,6 +242,7 @@ defmodule WandererAppWeb.Router do
     plug WandererAppWeb.Plugs.CheckApiDisabled
     plug WandererAppWeb.Plugs.JsonApiPerformanceMonitor
     plug WandererAppWeb.Plugs.CheckJsonApiAuth
+    plug WandererAppWeb.Plugs.CheckMapMaintenance
     # Future: Add rate limiting, advanced permissions, etc.
   end
 
@@ -294,6 +297,10 @@ defmodule WandererAppWeb.Router do
     # Map contents export/import
     get "/export", MapAPIController, :export_map
     post "/import", MapAPIController, :import_map
+
+    get "/maintenance", MapMaintenanceAPIController, :show
+    put "/maintenance", MapMaintenanceAPIController, :enable
+    delete "/maintenance", MapMaintenanceAPIController, :disable
 
     patch "/connections", MapConnectionAPIController, :update
     delete "/connections", MapConnectionAPIController, :delete
@@ -540,6 +547,7 @@ defmodule WandererAppWeb.Router do
 
     get "/", RedirectController, :redirect_authenticated
     get "/last", MapsController, :last
+    post "/maps/:slug/import-file", MapImportController, :create
 
     live_session :authenticated,
       on_mount: [
@@ -555,8 +563,8 @@ defmodule WandererAppWeb.Router do
       live "/coming-soon", ComingLive, :index
       live "/tracking/:slug", CharactersTrackingLive, :characters
       live "/tracking", CharactersTrackingLive, :index
-      live "/characters", CharactersLive, :index
-      live "/characters/authorize", CharactersLive, :authorize
+      live "/characters", CharactersPageLive, :index
+      live "/characters/authorize", CharactersPageLive, :authorize
       live "/characters/:eve_id", CharacterProfileLive, :show
       live "/sponsors", SponsorsLive, :index
       live "/maps/new", MapsLive, :create

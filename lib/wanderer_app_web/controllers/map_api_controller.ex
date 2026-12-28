@@ -249,7 +249,7 @@ defmodule WandererAppWeb.MapAPIController do
     type: :object,
     description: "Character activity data",
     properties: %{
-      character: @character_schema,
+      character: ApiSchemas.character_identity_schema(),
       passages: %OpenApiSpex.Schema{
         type: :integer,
         description: "Number of passages through systems"
@@ -319,6 +319,56 @@ defmodule WandererAppWeb.MapAPIController do
                                      items: @map_connection_schema
                                    })
 
+  @map_import_options_schema %OpenApiSpex.Schema{
+    type: :object,
+    properties:
+      Map.new(WandererApp.Map.Operations.Transfer.Options.defaults(), fn
+        {:system_visibility, default} ->
+          {:system_visibility,
+           %OpenApiSpex.Schema{
+             type: :string,
+             enum: ["all", "visible", "invisible"],
+             default: default
+           }}
+
+        {key, default} ->
+          {key, %OpenApiSpex.Schema{type: :boolean, default: default}}
+      end)
+  }
+  @map_import_document_schema %OpenApiSpex.Schema{
+    type: :object,
+    description: "A v1, v2 or legacy map export. Other exported sections are accepted unchanged.",
+    required: ["systems"],
+    properties: %{
+      version: %OpenApiSpex.Schema{type: :integer, enum: [1, 2]},
+      systems: %OpenApiSpex.Schema{type: :array, items: %OpenApiSpex.Schema{type: :object}},
+      options: @map_import_options_schema
+    },
+    additionalProperties: true
+  }
+  @map_import_request_schema %OpenApiSpex.Schema{
+    oneOf: [
+      @map_import_document_schema,
+      %OpenApiSpex.Schema{
+        type: :object,
+        required: ["data"],
+        properties: %{data: @map_import_document_schema, options: @map_import_options_schema}
+      }
+    ],
+    example: %{
+      "data" => %{"version" => 2, "systems" => [%{"solar_system_id" => 30_000_142}]},
+      "options" => %{"overwrite_existing" => false}
+    }
+  }
+  @map_import_response_schema ApiSchemas.data_wrapper(%OpenApiSpex.Schema{
+                                type: :object,
+                                properties:
+                                  Map.new(
+                                    ~w(systems connections signatures comments structures hubs map_settings default_settings)a,
+                                    &{&1, %OpenApiSpex.Schema{type: :integer, minimum: 0}}
+                                  )
+                              })
+
   # -----------------------------------------------------------------
   # Helper functions for the API controller
   # -----------------------------------------------------------------
@@ -344,12 +394,14 @@ defmodule WandererAppWeb.MapAPIController do
 
     case Ash.read(query) do
       {:ok, settings} ->
+        live_ids = live_tracker_character_ids()
+
         # Format the settings to include character data
         formatted_settings =
           Enum.map(settings, fn setting ->
             character_data =
               if Ash.Resource.loaded?(setting, :character) and not is_nil(setting.character) do
-                WandererAppWeb.MapEventHandler.map_ui_character_stat(setting.character)
+                character_with_location_to_json(setting.character, live_ids)
               else
                 nil
               end
@@ -851,13 +903,13 @@ defmodule WandererAppWeb.MapAPIController do
                 %{}
             end
 
+          live_ids = live_tracker_character_ids()
+
           # Format the characters by user
           character_groups =
             Enum.map(characters_by_user, fn {user_id, user_characters} ->
               formatted_characters =
-                Enum.map(user_characters, fn char ->
-                  character_to_json(char)
-                end)
+                Enum.map(user_characters, &character_with_location_to_json(&1, live_ids))
 
               %{
                 characters: formatted_characters,
@@ -1014,6 +1066,75 @@ defmodule WandererAppWeb.MapAPIController do
 
   defp character_to_json(ch) do
     WandererAppWeb.MapEventHandler.map_ui_character_stat(ch)
+  end
+
+  @character_location_fields [
+    :solar_system_id,
+    :structure_id,
+    :station_id,
+    :ship,
+    :ship_name
+  ]
+
+  # Adds location, ship and online status. The tracker keeps location and ship
+  # current in the character cache, which is read without filling it; on a miss
+  # they come from the character loaded with the request. Online status comes
+  # from the tracker's state while a running tracker pool holds the character,
+  # and is unknown otherwise. A deleted character's last location and status are
+  # not reported; the flag is read from the database record, since the cached
+  # copy can keep a stale deleted flag after re-linking.
+  defp character_with_location_to_json(ch, live_ids) do
+    live_fields =
+      if Map.get(ch, :deleted) == true do
+        @character_location_fields |> Map.new(&{&1, nil}) |> Map.put(:online, nil)
+      else
+        live =
+          case Cachex.get(:character_cache, ch.id) do
+            {:ok, %{} = cached} -> cached
+            _ -> ch
+          end
+
+        @character_location_fields
+        |> Map.new(&{&1, live_value(live, &1)})
+        |> Map.put(:online, tracker_online(ch.id, live_ids))
+      end
+
+    ch
+    |> character_to_json()
+    |> Map.merge(live_fields)
+  end
+
+  # Online status as the character's tracker last saw it, reported only while a
+  # running tracker pool holds the character, so state left behind by a crashed
+  # pool is not reported. The database copy of online is never updated.
+  defp tracker_online(character_id, live_ids) do
+    with true <- MapSet.member?(live_ids, character_id),
+         {:ok, %{is_online: online}} when is_boolean(online) <-
+           Cachex.get(:character_state_cache, character_id) do
+      online
+    else
+      _ -> nil
+    end
+  end
+
+  # IDs of the characters held by a running tracker pool, read once per request.
+  # With the pool registry down or restarting, no status is reported.
+  defp live_tracker_character_ids do
+    :unique_tracker_pool_registry
+    |> Registry.select([{{:_, :"$1", :"$2"}, [], [{{:"$1", :"$2"}}]}])
+    |> Enum.filter(fn {pid, _ids} -> Process.alive?(pid) end)
+    |> Enum.flat_map(fn {_pid, ids} -> ids end)
+    |> MapSet.new()
+  rescue
+    ArgumentError -> MapSet.new()
+  end
+
+  # Encrypted fields that were not loaded are reported as unknown.
+  defp live_value(character, field) do
+    case Map.get(character, field) do
+      %Ash.NotLoaded{} -> nil
+      value -> value
+    end
   end
 
   @doc """
@@ -1337,15 +1458,13 @@ defmodule WandererAppWeb.MapAPIController do
   @doc """
   GET /api/maps/{map_identifier}/export
 
-  Returns the map contents (systems, connections, signatures) as a portable document that can be
-  imported into another map, on this or another instance.
+  Returns the selected map data and configuration as a versioned portable document.
+  Options accept section flags and a system_visibility filter (all, visible, invisible).
   """
   def export_map(%{assigns: %{map_id: map_id}} = conn, params) do
-    include_signatures = params["include_signatures"] not in ["false", false]
+    options = WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
 
-    case WandererApp.Map.Operations.Transfer.export(map_id,
-           include_signatures: include_signatures
-         ) do
+    case WandererApp.Map.Operations.Transfer.export(map_id, options) do
       {:ok, data} ->
         json(conn, %{data: data})
 
@@ -1358,10 +1477,63 @@ defmodule WandererAppWeb.MapAPIController do
     end
   end
 
+  operation(:import_map,
+    summary: "Import map data",
+    tags: ["Map Transfers"],
+    description: """
+    Requires explicit maintenance mode. Call PUT /api/maps/{map_identifier}/maintenance,
+    then POST /api/maps/{map_identifier}/import, then DELETE /api/maps/{map_identifier}/maintenance
+    to reload and resume the map. GET /api/maps/{map_identifier}/maintenance returns its status.
+
+    Import on an active map returns HTTP 409 with code maintenance_required and changes no data.
+    Successful and failed imports leave maintenance enabled until explicitly disabled.
+    Existing scripts that imported directly into active maps must use this maintenance workflow.
+
+    Accepts a raw v1, v2 or legacy export, or a data/options wrapper, in one transaction.
+    Selected sections can be configured with options. Existing visible systems receive missing fields;
+    restored deleted systems take selected attributes from the file. overwrite_existing also replaces
+    populated fields on existing visible systems.
+    """,
+    parameters: [
+      map_identifier: [in: :path, type: :string, required: true, description: "Map UUID or slug"]
+    ],
+    request_body:
+      {"Map export and optional transfer options", "application/json", @map_import_request_schema,
+       required: true},
+    responses: [
+      ok:
+        ResponseSchemas.ok(
+          @map_import_response_schema,
+          "Imported record counts; maintenance remains enabled"
+        ),
+      bad_request: ResponseSchemas.bad_request("Invalid document or unsupported export version"),
+      unauthorized: ResponseSchemas.unauthorized(),
+      not_found: ResponseSchemas.not_found(),
+      conflict:
+        {"maintenance_required: enable maintenance before import; also returned while another maintenance operation is running",
+         "application/json",
+         %{
+           ApiSchemas.error_response()
+           | example: %{
+               "code" => "maintenance_required",
+               "error" => "Enable maintenance mode before importing map data."
+             }
+         }},
+      unprocessable_entity:
+        {"Map owner character could not be resolved", "application/json",
+         ApiSchemas.error_response()},
+      internal_server_error:
+        ResponseSchemas.internal_server_error("Import failed; transaction rolled back")
+    ]
+  )
+
   @doc """
   POST /api/maps/{map_identifier}/import
 
-  Replays an exported document into this map. Systems that already exist are left untouched.
+  Imports selected sections from v1, v2 or legacy documents in one transaction.
+  Existing systems receive missing metadata; overwrite_existing replaces populated values.
+  Maintenance must be explicitly enabled before import and remains enabled afterwards.
+  Selected map configuration and defaults are applied independently of overwrite_existing.
   """
   # AssignMapOwner assigns both keys even when it cannot resolve an owner, so the guard is what
   # sends an unresolvable owner to the clause below instead of into an import with a nil user.
@@ -1372,11 +1544,9 @@ defmodule WandererAppWeb.MapAPIController do
       when not is_nil(char_id) and not is_nil(user_id) do
     document = params["data"] || params
 
-    include_signatures = params["include_signatures"] not in ["false", false]
+    options = WandererApp.Map.Operations.Transfer.Options.normalize(params["options"] || params)
 
-    case WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id,
-           include_signatures: include_signatures
-         ) do
+    case WandererApp.Map.Operations.Transfer.import(map_id, document, user_id, char_id, options) do
       {:ok, stats} ->
         json(conn, %{data: stats})
 
@@ -1389,6 +1559,19 @@ defmodule WandererAppWeb.MapAPIController do
         conn
         |> put_status(:bad_request)
         |> json(%{error: "Invalid export document"})
+
+      {:error, :busy} ->
+        conn
+        |> put_status(:conflict)
+        |> json(%{error: "A maintenance operation is already running"})
+
+      {:error, :maintenance_required} ->
+        conn
+        |> put_status(:conflict)
+        |> json(%{
+          code: "maintenance_required",
+          error: "Enable maintenance mode before importing map data."
+        })
 
       {:error, reason} ->
         Logger.error("Map import failed: #{inspect(reason)}")
