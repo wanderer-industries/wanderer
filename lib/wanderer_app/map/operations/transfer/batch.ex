@@ -35,6 +35,16 @@ defmodule WandererApp.Map.Operations.Transfer.Batch do
   # Reuse resource types/constraints without invoking per-record CRUD actions.
   def cast_attribute(batch, key, value), do: cast!(Map.fetch!(batch.attributes, key), value)
 
+  # Rows of one batch share a timestamp. Shift it per row where their order matters.
+  def shift_timestamps(batch, offset_ms) do
+    Map.update!(batch, :defaults, fn defaults ->
+      Map.merge(defaults, %{
+        inserted_at: DateTime.add(defaults.inserted_at, offset_ms, :millisecond),
+        updated_at: DateTime.add(defaults.updated_at, offset_ms, :millisecond)
+      })
+    end)
+  end
+
   def prepare(batch, attrs, existing \\ nil) do
     attrs =
       Map.new(attrs, fn {key, value} -> {key, cast_attribute(batch, key, value)} end)

@@ -327,6 +327,46 @@ defmodule WandererApp.Map.TransferBatchTest do
     assert Enum.all?(Api.MapSystemStructure.by_system_id!(system.id), &(&1.notes == "Updated"))
   end
 
+  test "comments keep the order of the file through import, overwrite and export", context do
+    records = [%{"solar_system_id" => 30_000_001}]
+    seed_catalog(records)
+    texts = Enum.map(1..8, &"Note #{&1}")
+    document = %{"version" => 2, "systems" => records, "comments" => comment_records(texts)}
+
+    assert :ok = Maintenance.enable(context.map.id)
+    assert {:ok, %{comments: 8}} = import_document(context, document)
+
+    [system] = Api.MapSystem.read_all_by_map!(%{map_id: context.map.id})
+    imported = Api.MapSystemComment.by_system_id!(system.id)
+    assert newest_first(imported) == Enum.reverse(texts)
+
+    edited_texts = Enum.map(texts, &"#{&1} edited")
+    edited = Map.put(document, "comments", comment_records(edited_texts))
+    assert {:ok, %{comments: 8}} = import_document(context, edited, overwrite_existing: true)
+
+    overwritten = Api.MapSystemComment.by_system_id!(system.id)
+    assert newest_first(overwritten) == Enum.reverse(edited_texts)
+
+    assert Map.new(overwritten, &{&1.id, &1.inserted_at}) ==
+             Map.new(imported, &{&1.id, &1.inserted_at})
+
+    assert {:ok, exported} = Transfer.export(context.map.id)
+    assert Enum.map(exported["comments"], & &1["text"]) == edited_texts
+  end
+
+  defp comment_records(texts) do
+    for {text, index} <- Enum.with_index(texts, 1) do
+      %{"solar_system_id" => 30_000_001, "source_id" => "comment-#{index}", "text" => text}
+    end
+  end
+
+  # The comments panel sorts by `updated_at`, which the browser reads in milliseconds.
+  defp newest_first(comments) do
+    comments
+    |> Enum.sort_by(&DateTime.to_unix(&1.updated_at, :millisecond), :desc)
+    |> Enum.map(& &1.text)
+  end
+
   defp seed_catalog(records) do
     Repo.insert_all(
       Api.MapSolarSystem,
