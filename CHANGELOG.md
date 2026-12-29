@@ -2,6 +2,15 @@
 
 <!-- changelog -->
 
+## [v1.107.3](https://github.com/wanderer-industries/wanderer/compare/v1.107.2...v1.107.3) (2026-12-29)
+
+
+
+
+### Bug Fixes:
+
+* load large maps faster
+
 ## [v1.107.2](https://github.com/wanderer-industries/wanderer/compare/v1.107.1...v1.107.2) (2026-12-29)
 
 
