@@ -2,6 +2,15 @@
 
 <!-- changelog -->
 
+## [v1.107.4](https://github.com/wanderer-industries/wanderer/compare/v1.107.3...v1.107.4) (2026-12-29)
+
+
+
+
+### Bug Fixes:
+
+* map: keep all changes made to a map at the same time
+
 ## [v1.107.3](https://github.com/wanderer-industries/wanderer/compare/v1.107.2...v1.107.3) (2026-12-29)
 
 
