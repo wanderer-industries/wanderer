@@ -35,7 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         netcat-openbsd \
         procps \
         inotify-tools \
-    && curl -sL https://deb.nodesource.com/setup_18.x | bash - \
+    && curl -sL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && npm install -g yarn \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
