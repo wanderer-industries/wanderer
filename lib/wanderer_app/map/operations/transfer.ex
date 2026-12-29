@@ -199,8 +199,18 @@ defmodule WandererApp.Map.Operations.Transfer do
       "visible" => system.visible != false
     }
 
-    if options.include_system_metadata, do: Map.merge(base, fields(system, @metadata)), else: base
+    exported =
+      if options.include_system_metadata,
+        do: Map.merge(base, fields(system, @metadata)),
+        else: base
+
+    drop_signature_link(exported, options)
   end
+
+  # The link names a signature, so it only travels with the signatures. Without them it would
+  # point at something the target map never gets.
+  defp drop_signature_link(system, %{include_signatures: true}), do: system
+  defp drop_signature_link(system, _options), do: Map.delete(system, "linked_sig_eve_id")
 
   defp export_children(_resource, _systems, false, _fields), do: []
 
@@ -239,6 +249,7 @@ defmodule WandererApp.Map.Operations.Transfer do
           do: system,
           else: Map.drop(system, ["name" | Enum.map(@metadata, &Atom.to_string/1)])
       end)
+      |> Enum.map(&drop_signature_link(&1, options))
 
     ids = MapSet.new(systems, & &1["solar_system_id"])
 
