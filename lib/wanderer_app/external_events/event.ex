@@ -173,7 +173,7 @@ defmodule WandererApp.ExternalEvents.Event do
       allowed_fields = get_allowed_fields(payload.__struct__)
 
       payload
-      |> Map.from_struct()
+      |> struct_fields()
       |> Map.take(allowed_fields)
       |> serialize_fields(visited)
     end
@@ -183,7 +183,25 @@ defmodule WandererApp.ExternalEvents.Event do
     Map.new(payload, fn {k, v} -> {to_string(k), serialize_value(v, visited)} end)
   end
 
+  # Character events carry WandererApp.Api.Character structs. Expose their ids and
+  # ship type under the names @character_fields uses. Location and ship are
+  # encrypted calculations, so an unloaded one is left out like a nil.
+  defp struct_fields(%WandererApp.Api.Character{} = character) do
+    character
+    |> Map.from_struct()
+    |> Map.merge(%{
+      character_id: character.id,
+      character_eve_id: character.eve_id,
+      ship_type_id: character.ship
+    })
+    |> Map.reject(fn {_field, value} -> is_struct(value, Ash.NotLoaded) end)
+  end
+
+  defp struct_fields(payload), do: Map.from_struct(payload)
+
   # Get allowed fields based on struct type
+  defp get_allowed_fields(WandererApp.Api.Character), do: @character_fields
+
   defp get_allowed_fields(module) do
     module_name = module |> Module.split() |> List.last()
 
