@@ -2,6 +2,15 @@
 
 <!-- changelog -->
 
+## [v1.107.2](https://github.com/wanderer-industries/wanderer/compare/v1.107.1...v1.107.2) (2026-12-29)
+
+
+
+
+### Bug Fixes:
+
+* map: keep comment order on import and export
+
 ## [v1.107.1](https://github.com/wanderer-industries/wanderer/compare/v1.107.0...v1.107.1) (2026-12-27)
 
 
