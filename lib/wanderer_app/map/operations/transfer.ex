@@ -209,6 +209,7 @@ defmodule WandererApp.Map.Operations.Transfer do
 
     resource
     |> Ash.Query.filter(system_id in ^ids)
+    |> Ash.Query.sort([:inserted_at, :id])
     |> Ash.read!(page: false)
     |> Enum.map(fn record ->
       fields(record, attributes)
@@ -475,9 +476,12 @@ defmodule WandererApp.Map.Operations.Transfer do
       |> Map.new(&{&1.id, &1})
 
     batch = Batch.new(resource)
+    count = length(records)
 
     {_children, pending} =
-      Enum.reduce(records, {initial, %{}}, fn record, {children, pending} ->
+      records
+      |> Enum.with_index(1)
+      |> Enum.reduce({initial, %{}}, fn {record, index}, {children, pending} ->
         system = require_system!(systems, Document.id(record["solar_system_id"]))
         source_id = record["source_id"] || Jason.encode!(record)
 
@@ -508,7 +512,11 @@ defmodule WandererApp.Map.Operations.Transfer do
               Map.merge(attrs, actor_attrs) |> Map.merge(%{id: id, system_id: system.id})
             end
 
-          case Batch.prepare(batch, attrs, existing) do
+          # Comments are listed by date, so keep the rows 1 ms apart in file order.
+          # The last row gets the import time, so no row is dated in the future.
+          case batch
+               |> Batch.shift_timestamps(index - count)
+               |> Batch.prepare(attrs, existing) do
             nil -> {children, pending}
             row -> {Map.put(children, id, row), Map.put(pending, id, row)}
           end
@@ -582,8 +590,8 @@ defmodule WandererApp.Map.Operations.Transfer do
   defp require_system!(systems, id),
     do: systems[id] || WandererApp.Repo.rollback({:missing_system, id})
 
-  defp save_changed(record, attrs, action \\ :update) do
-    changeset = Ash.Changeset.for_update(record, action, attrs)
+  defp save_changed(record, attrs) do
+    changeset = Ash.Changeset.for_update(record, :update, attrs)
 
     if changeset.valid? and map_size(changeset.attributes) == 0,
       do: record,
