@@ -91,7 +91,7 @@ defmodule WandererAppWeb.Maps.MapSettings.AccessListsTab do
           <div class="flex-1" />
           <.button
             type="button"
-            class="p-button-danger py-[3px]"
+            class="p-button-danger"
             disabled={@marked_ids == []}
             phx-click="delete_selected_access_lists"
           >

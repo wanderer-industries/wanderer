@@ -112,6 +112,11 @@ defmodule WandererApp.ExternalEvents.WebhookDispatcher do
   end
 
   defp process_webhook_delivery(map_id, events, state) do
+    events = Enum.filter(events, &WandererApp.Map.Maintenance.event_current?(map_id, &1))
+    if events == [], do: state, else: do_process_webhook_delivery(map_id, events, state)
+  end
+
+  defp do_process_webhook_delivery(map_id, events, state) do
     # Check if webhooks are enabled globally and for this map
     case webhooks_allowed?(map_id, state.webhooks_enabled) do
       :ok ->
@@ -190,7 +195,10 @@ defmodule WandererApp.ExternalEvents.WebhookDispatcher do
     case fetch_subscriptions_from_db(map_id) do
       {:ok, subscriptions} = result ->
         # Cache for 5 minutes (TTL set on cache, but explicit here for clarity)
-        Cachex.put(:webhook_subscriptions_cache, cache_key, subscriptions)
+        WandererApp.Map.Maintenance.runtime_write(map_id, fn ->
+          Cachex.put(:webhook_subscriptions_cache, cache_key, subscriptions)
+        end)
+
         result
 
       error ->
@@ -234,12 +242,21 @@ defmodule WandererApp.ExternalEvents.WebhookDispatcher do
   end
 
   defp start_delivery_task(subscription, events, _state) do
-    Task.Supervisor.start_child(WebhookDispatcher.TaskSupervisor, fn ->
-      deliver_webhook(subscription, events, 1)
-    end)
+    Task.Supervisor.start_child(
+      WebhookDispatcher.TaskSupervisor,
+      WandererApp.Map.Maintenance.capture(subscription.map_id, fn ->
+        deliver_webhook(subscription, events, 1)
+      end)
+    )
   end
 
   defp deliver_webhook(subscription, events, attempt) do
+    if WandererApp.Map.Maintenance.runtime_allowed?(subscription.map_id),
+      do: do_deliver_webhook(subscription, events, attempt),
+      else: :ok
+  end
+
+  defp do_deliver_webhook(subscription, events, attempt) do
     Logger.debug(fn ->
       "Attempting webhook delivery to #{subscription.url} (attempt #{attempt}/#{@max_retries})"
     end)

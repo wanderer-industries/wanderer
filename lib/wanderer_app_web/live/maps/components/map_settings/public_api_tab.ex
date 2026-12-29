@@ -21,7 +21,7 @@ defmodule WandererAppWeb.Maps.MapSettings.PublicApiTab do
           <.button
             type="button"
             phx-click="generate-map-api-key"
-            class="inline-flex shrink-0 items-center justify-center gap-2 !rounded-sm !px-4 !py-2"
+            class="shrink-0"
           >
             <.icon name="hero-key-solid" class="h-4 w-4 shrink-0" />
             <span>Generate</span>

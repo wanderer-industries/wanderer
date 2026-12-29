@@ -3,6 +3,61 @@ defmodule WandererAppWeb.MapEventHandler do
   use Phoenix.Component
   require Logger
 
+  def handle_event(socket, %{generation: generation} = event) do
+    map_id = socket.assigns[:map_id]
+
+    if not WandererApp.Map.Maintenance.enabled?(map_id) and
+         WandererApp.Map.Maintenance.current?(map_id, generation),
+       do: do_handle_event(socket, event),
+       else: socket
+  end
+
+  def handle_event(socket, {ref, {:map_task, map_id, generation, result}})
+      when is_reference(ref) do
+    if not WandererApp.Map.Maintenance.enabled?(map_id) and
+         WandererApp.Map.Maintenance.current?(map_id, generation) do
+      handle_event(socket, {ref, result})
+    else
+      Process.demonitor(ref, [:flush])
+      socket
+    end
+  end
+
+  def handle_event(socket, event) do
+    map_id = socket.assigns[:map_id]
+
+    allowed =
+      case event do
+        %{event: name} when name in [:maintenance, :load_map] -> true
+        name when name in [:refresh_permissions, :update_permissions] -> true
+        {ref, _} when is_reference(ref) -> true
+        {:DOWN, _, _, _, _} -> true
+        _ -> false
+      end
+
+    if allowed or not WandererApp.Map.Maintenance.enabled?(map_id),
+      do: do_handle_event(socket, event),
+      else: socket
+  end
+
+  def handle_ui_event(event, body, socket) do
+    cond do
+      event in ["ui_loaded", "log_map_error"] ->
+        do_handle_ui_event(event, body, socket)
+
+      WandererApp.Map.Maintenance.enabled?(socket.assigns[:map_id]) ->
+        {:reply, %{error: "map_maintenance"}, socket}
+
+      true ->
+        case WandererApp.Map.Maintenance.with_operation(socket.assigns[:map_id], fn ->
+               do_handle_ui_event(event, body, socket)
+             end) do
+          {:error, :maintenance} -> {:reply, %{error: "map_maintenance"}, socket}
+          result -> result
+        end
+    end
+  end
+
   alias WandererAppWeb.{
     MapActivityEventHandler,
     MapCharactersEventHandler,
@@ -167,47 +222,47 @@ defmodule WandererAppWeb.MapEventHandler do
     "cancel_ping"
   ]
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_characters_events,
-      do: MapCharactersEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_characters_events,
+       do: MapCharactersEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_system_events,
-      do: MapSystemsEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_system_events,
+       do: MapSystemsEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_system_comments_events,
-      do: MapSystemCommentsEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_system_comments_events,
+       do: MapSystemCommentsEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_connection_events,
-      do: MapConnectionsEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_connection_events,
+       do: MapConnectionsEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_activity_events,
-      do: MapActivityEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_activity_events,
+       do: MapActivityEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_routes_events,
-      do: MapRoutesEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_routes_events,
+       do: MapRoutesEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_structures_events,
-      do: MapStructuresEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_structures_events,
+       do: MapStructuresEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_signatures_events,
-      do: MapSignaturesEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_signatures_events,
+       do: MapSignaturesEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_kills_events,
-      do: MapKillsEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_kills_events,
+       do: MapKillsEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, %{event: event_name} = event)
-      when event_name in @map_pings_events,
-      do: MapPingsEventHandler.handle_server_event(event, socket)
+  defp do_handle_event(socket, %{event: event_name} = event)
+       when event_name in @map_pings_events,
+       do: MapPingsEventHandler.handle_server_event(event, socket)
 
-  def handle_event(socket, {ref, result}) when is_reference(ref) do
+  defp do_handle_event(socket, {ref, result}) when is_reference(ref) do
     Process.demonitor(ref, [:flush])
 
     case result do
@@ -230,64 +285,64 @@ defmodule WandererAppWeb.MapEventHandler do
     end
   end
 
-  def handle_event(socket, {:DOWN, ref, :process, _pid, reason}) when is_reference(ref) do
+  defp do_handle_event(socket, {:DOWN, ref, :process, _pid, reason}) when is_reference(ref) do
     # Task failed, log the error and update the client
     Logger.error("Task failed: #{inspect(reason)}")
     socket
   end
 
-  def handle_event(socket, event),
+  defp do_handle_event(socket, event),
     do: MapCoreEventHandler.handle_server_event(event, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_characters_ui_events,
-      do: MapCharactersEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_characters_ui_events,
+       do: MapCharactersEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_system_ui_events,
-      do: MapSystemsEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_system_ui_events,
+       do: MapSystemsEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_system_comments_ui_events,
-      do: MapSystemCommentsEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_system_comments_ui_events,
+       do: MapSystemCommentsEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_connection_ui_events,
-      do: MapConnectionsEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_connection_ui_events,
+       do: MapConnectionsEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_routes_ui_events,
-      do: MapRoutesEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_routes_ui_events,
+       do: MapRoutesEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_signatures_ui_events,
-      do: MapSignaturesEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_signatures_ui_events,
+       do: MapSignaturesEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_structures_ui_events,
-      do: MapStructuresEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_structures_ui_events,
+       do: MapStructuresEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_activity_ui_events,
-      do: MapActivityEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_activity_ui_events,
+       do: MapActivityEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket)
-      when event in @map_pings_ui_events,
-      do: MapPingsEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(event, body, socket)
+       when event in @map_pings_ui_events,
+       do: MapPingsEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(
-        event,
-        body,
-        %{
-          assigns: %{
-            is_subscription_active?: true
-          }
-        } = socket
-      )
-      when event in @map_kills_ui_events,
-      do: MapKillsEventHandler.handle_ui_event(event, body, socket)
+  defp do_handle_ui_event(
+         event,
+         body,
+         %{
+           assigns: %{
+             is_subscription_active?: true
+           }
+         } = socket
+       )
+       when event in @map_kills_ui_events,
+       do: MapKillsEventHandler.handle_ui_event(event, body, socket)
 
-  def handle_ui_event(event, body, socket),
+  defp do_handle_ui_event(event, body, socket),
     do: MapCoreEventHandler.handle_ui_event(event, body, socket)
 
   def get_system_static_info(nil), do: nil
@@ -310,13 +365,23 @@ defmodule WandererAppWeb.MapEventHandler do
         } = socket,
         type,
         body
-      ),
-      do:
-        socket
-        |> Phoenix.LiveView.Utils.push_event("map_event", %{
-          type: type,
-          body: body
+      ) do
+    maintenance? = WandererApp.Map.Maintenance.enabled?(socket.assigns[:map_id])
+
+    cond do
+      maintenance? and type == "init" ->
+        Phoenix.LiveView.Utils.push_event(socket, "map_event", %{
+          type: "init",
+          body: %{maintenance: %{enabled: true}}
         })
+
+      maintenance? and type != "maintenance" ->
+        socket
+
+      true ->
+        Phoenix.LiveView.Utils.push_event(socket, "map_event", %{type: type, body: body})
+    end
+  end
 
   def push_map_event(socket, _type, _body), do: socket
 

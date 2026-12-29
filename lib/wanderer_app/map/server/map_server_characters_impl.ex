@@ -59,7 +59,7 @@ defmodule WandererApp.Map.Server.CharactersImpl do
   end
 
   def invalidate_characters(map_id) do
-    Task.start_link(fn ->
+    WandererApp.Map.Maintenance.start_link(map_id, fn ->
       character_ids =
         map_id
         |> WandererApp.Map.get_map!()
@@ -144,7 +144,8 @@ defmodule WandererApp.Map.Server.CharactersImpl do
 
     results =
       invalidate_character_ids
-      |> Task.async_stream(
+      |> WandererApp.Map.Maintenance.async_stream(
+        map_id,
         fn character_id ->
           character_id
           |> WandererApp.Character.get_character()
@@ -286,7 +287,7 @@ defmodule WandererApp.Map.Server.CharactersImpl do
   end
 
   defp remove_character(map_id, character_id) do
-    Task.start_link(fn ->
+    WandererApp.Map.Maintenance.start_link(map_id, fn ->
       with :ok <- WandererApp.Map.remove_character(map_id, character_id),
            {:ok, character} <- WandererApp.Character.get_map_character(map_id, character_id) do
         # Clean up character-specific cache entries
@@ -477,7 +478,8 @@ defmodule WandererApp.Map.Server.CharactersImpl do
 
       updated_characters =
         tracked_character_ids
-        |> Task.async_stream(
+        |> WandererApp.Map.Maintenance.async_stream(
+          map_id,
           fn character_id ->
             # Use batch cache operations for all character tracking data
             process_character_updates_batched(map_id, character_id)
@@ -1040,7 +1042,7 @@ defmodule WandererApp.Map.Server.CharactersImpl do
          %{id: character_id} = map_character,
          track_character
        ) do
-    Task.start_link(fn ->
+    WandererApp.Map.Maintenance.start_link(map_id, fn ->
       with :ok <- map_id |> WandererApp.Map.add_character(map_character),
            {:ok, _settings} <-
              WandererApp.MapCharacterSettingsRepo.create(%{

@@ -7,6 +7,11 @@ defmodule WandererApp.Api.MapSystemSignature do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshJsonApi.Resource]
 
+  changes do
+    change {WandererApp.Api.Changes.RequireMapAvailable, via: :system},
+      on: [:create, :update, :destroy]
+  end
+
   postgres do
     repo(WandererApp.Repo)
     table("map_system_signatures_v1")

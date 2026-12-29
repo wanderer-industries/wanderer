@@ -2,6 +2,79 @@
 
 <!-- changelog -->
 
+## [v1.107.4](https://github.com/wanderer-industries/wanderer/compare/v1.107.3...v1.107.4) (2026-12-29)
+
+
+
+
+### Bug Fixes:
+
+* map: keep all changes made to a map at the same time
+
+## [v1.107.3](https://github.com/wanderer-industries/wanderer/compare/v1.107.2...v1.107.3) (2026-12-29)
+
+
+
+
+### Bug Fixes:
+
+* load large maps faster
+
+## [v1.107.2](https://github.com/wanderer-industries/wanderer/compare/v1.107.1...v1.107.2) (2026-12-29)
+
+
+
+
+### Bug Fixes:
+
+* map: keep comment order on import and export
+
+## [v1.107.1](https://github.com/wanderer-industries/wanderer/compare/v1.107.0...v1.107.1) (2026-12-27)
+
+
+
+
+### Bug Fixes:
+
+* map: Resolve import write failures and improve insertion performance
+
+## [v1.107.0](https://github.com/wanderer-industries/wanderer/compare/v1.106.0...v1.107.0) (2026-12-27)
+
+
+
+
+### Features:
+
+* Maintenance: add explicit maintenance API controls; require maintenance for imports; remove automatic pause/resume; restore deleted systems using file attributes and coordinates;
+
+* map: Add maintenance mode for safe imports; add admin toggle and map status indicators;
+
+### Bug Fixes:
+
+* map: merge Systems and Connections settings into Common; add reusable dotted WdSeparator with optional labels; unify settings separators; align Reset Settings to the bottom; improve settings type safety
+
+* map: enlarge user settings dialog to 850Ã700; move map contents import/export to main map settings; restrict map transfers to administrators; fix Lock permission checks; remove duplicate separators around unavailable jump actions; standardize clipboard button heights; align system tags and remove icons; improve excluded-system list contrast, spacing and rounded corners; refine notification hint typography and spacing; add map transfer permission regression tests
+
+## [v1.106.0](https://github.com/wanderer-industries/wanderer/compare/v1.105.1...v1.106.0) (2026-12-22)
+
+
+
+
+### Features:
+
+* signatures: register Korean mappings in signature constants
+
+* signatures: add Korean signature kind and group enums
+
+## [v1.105.1](https://github.com/wanderer-industries/wanderer/compare/v1.105.0...v1.105.1) (2026-12-20)
+
+
+
+
+### Bug Fixes:
+
+* api: return tracked characters' location as documented
+
 ## [v1.105.0](https://github.com/wanderer-industries/wanderer/compare/v1.104.6...v1.105.0) (2026-11-19)
 
 

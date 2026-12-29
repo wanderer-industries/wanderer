@@ -87,6 +87,7 @@ export type Command =
   | Commands.pingBlocked;
 
 export type CommandInit = {
+  maintenance?: { enabled: boolean };
   systems: SolarSystemRawType[];
   system_signatures: Record<string, SystemSignature[]>;
   kills: Kill[];

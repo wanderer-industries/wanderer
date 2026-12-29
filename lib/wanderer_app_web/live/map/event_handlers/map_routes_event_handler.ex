@@ -95,7 +95,7 @@ defmodule WandererAppWeb.MapRoutesEventHandler do
 
     is_hubs_limit_reached = hubs |> Enum.count() > hubs_limit
 
-    Task.async(fn ->
+    WandererApp.Map.Maintenance.async(map_id, fn ->
       {:ok, routes} =
         WandererApp.Map.Routes.find(
           map_id,
@@ -139,7 +139,7 @@ defmodule WandererAppWeb.MapRoutesEventHandler do
 
     is_hubs_limit_reached = hubs |> Enum.count() > hubs_limit
 
-    Task.async(fn ->
+    WandererApp.Map.Maintenance.async(map_id, fn ->
       if is_subscription_active? do
         {:ok, routes} =
           WandererApp.Map.Routes.find(
@@ -189,7 +189,7 @@ defmodule WandererAppWeb.MapRoutesEventHandler do
       |> get_routes_settings()
       |> Map.put(:security_type, security_type)
 
-    Task.async(fn ->
+    WandererApp.Map.Maintenance.async(map_id, fn ->
       {:ok, routes} =
         WandererApp.Map.RoutesBy.find(
           map_id,

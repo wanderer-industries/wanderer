@@ -33,31 +33,55 @@ defmodule WandererAppWeb.Schemas.ApiSchemas do
     }
   end
 
+  @character_identity_properties %{
+    eve_id: %Schema{type: :string, description: "EVE Online character ID"},
+    name: %Schema{type: :string, description: "Character name"},
+    corporation_id: %Schema{type: :integer, description: "Corporation ID", nullable: true},
+    corporation_ticker: %Schema{type: :string, description: "Corporation ticker", nullable: true},
+    alliance_id: %Schema{type: :integer, description: "Alliance ID", nullable: true},
+    alliance_ticker: %Schema{type: :string, description: "Alliance ticker", nullable: true}
+  }
+
+  @character_location_properties %{
+    online: %Schema{
+      type: :boolean,
+      description: "Online status, null when unknown",
+      nullable: true
+    },
+    solar_system_id: %Schema{
+      type: :integer,
+      description: "Current solar system ID",
+      nullable: true
+    },
+    structure_id: %Schema{
+      type: :integer,
+      description: "Structure the character is docked in",
+      nullable: true
+    },
+    station_id: %Schema{
+      type: :integer,
+      description: "Station the character is docked in",
+      nullable: true
+    },
+    ship: %Schema{type: :integer, description: "Current ship type ID", nullable: true},
+    ship_name: %Schema{type: :string, description: "Current ship name", nullable: true}
+  }
+
   # Common entity schemas
+  def character_identity_schema do
+    %Schema{
+      type: :object,
+      description: "Character identity. Location, ship and online status are not included.",
+      properties: @character_identity_properties,
+      required: ~w(eve_id name)a
+    }
+  end
+
   def character_schema do
     %Schema{
       type: :object,
-      properties: %{
-        id: %Schema{type: :string, description: "Character UUID"},
-        eve_id: %Schema{type: :string, description: "EVE Online character ID"},
-        name: %Schema{type: :string, description: "Character name"},
-        online: %Schema{type: :boolean, description: "Online status"},
-        corporation_id: %Schema{type: :integer, description: "Corporation ID"},
-        corporation_name: %Schema{type: :string, description: "Corporation name"},
-        corporation_ticker: %Schema{type: :string, description: "Corporation ticker"},
-        alliance_id: %Schema{type: :integer, description: "Alliance ID"},
-        alliance_name: %Schema{type: :string, description: "Alliance name"},
-        alliance_ticker: %Schema{type: :string, description: "Alliance ticker"},
-        solar_system_id: %Schema{type: :integer, description: "Current solar system ID"},
-        ship: %Schema{type: :integer, description: "Current ship type ID"},
-        ship_name: %Schema{type: :string, description: "Current ship name"},
-        inserted_at: %Schema{type: :string, format: :date_time, description: "Creation timestamp"},
-        updated_at: %Schema{
-          type: :string,
-          format: :date_time,
-          description: "Last update timestamp"
-        }
-      },
+      description: "Character identity with current location, ship and online status.",
+      properties: Map.merge(@character_identity_properties, @character_location_properties),
       required: ~w(eve_id name)a
     }
   end

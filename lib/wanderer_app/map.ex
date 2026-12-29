@@ -8,6 +8,7 @@ defmodule WandererApp.Map do
   require Logger
 
   @map_state_cache :map_state_cache
+  alias WandererApp.Map.Maintenance
   # Default plan indicates no active subscription (free tier)
   @default_subscription_plan :alpha
 
@@ -78,25 +79,59 @@ defmodule WandererApp.Map do
   end
 
   def update_map(map_id, map_update) do
-    Cachex.get_and_update(:map_cache, map_id, fn map ->
-      case map do
-        nil ->
-          {:commit, map_update}
+    Maintenance.runtime_write(map_id, fn ->
+      Cachex.get_and_update(:map_cache, map_id, fn map ->
+        case map do
+          nil ->
+            {:commit, map_update}
 
-        _ ->
-          {:commit, Map.merge(map, map_update)}
-      end
+          _ ->
+            {:commit, Map.merge(map, map_update)}
+        end
+      end)
     end)
   end
 
+  # Reads one field of the cached map, changes it and writes it back in one cache transaction, so
+  # changes made at the same time don't overwrite each other. `fun` returns the new value, or
+  # `:unchanged` to write nothing. It can run twice: the first run is a plain read, so a call with
+  # nothing to change doesn't wait for other writes.
+  defp update_map_field(map_id, field, default, fun) do
+    if map_id |> get_map!() |> Map.get(field, default) |> fun.() == :unchanged do
+      :unchanged
+    else
+      Maintenance.runtime_write(map_id, fn ->
+        Cachex.get_and_update(:map_cache, map_id, fn cached ->
+          map = cached || %{}
+
+          case fun.(Map.get(map, field, default)) do
+            :unchanged -> {:ignore, nil}
+            value -> {:commit, Map.put(map, field, value)}
+          end
+        end)
+      end)
+    end
+  end
+
   def get_map_state(map_id, init_if_empty? \\ true) do
+    if Maintenance.runtime_allowed?(map_id) do
+      do_get_map_state(map_id, init_if_empty?)
+    else
+      {:error, :maintenance}
+    end
+  end
+
+  defp do_get_map_state(map_id, init_if_empty?) do
     case Cachex.get(@map_state_cache, map_id) do
       {:ok, nil} ->
         case init_if_empty? do
           true ->
             map_state = WandererApp.Map.Server.Impl.do_init_state(map_id: map_id)
-            Cachex.put(@map_state_cache, map_id, map_state)
-            {:ok, map_state}
+
+            Maintenance.runtime_write(map_id, fn ->
+              Cachex.put(@map_state_cache, map_id, map_state)
+              {:ok, map_state}
+            end)
 
           _ ->
             {:ok, nil}
@@ -112,6 +147,9 @@ defmodule WandererApp.Map do
       {:ok, map_state} ->
         map_state
 
+      {:error, :maintenance} ->
+        raise "Map is in maintenance mode"
+
       _ ->
         Logger.error("Failed to get map_state #{map_id}")
         throw("Failed to get map_state #{map_id}")
@@ -120,15 +158,17 @@ defmodule WandererApp.Map do
 
   def update_map_state(map_id, state_update),
     do:
-      Cachex.get_and_update(@map_state_cache, map_id, fn map_state ->
-        case map_state do
-          nil ->
-            new_state = WandererApp.Map.Server.Impl.do_init_state(map_id: map_id)
-            {:commit, Map.merge(new_state, state_update)}
+      Maintenance.runtime_write(map_id, fn ->
+        Cachex.get_and_update(@map_state_cache, map_id, fn map_state ->
+          case map_state do
+            nil ->
+              new_state = WandererApp.Map.Server.Impl.do_init_state(map_id: map_id)
+              {:commit, Map.merge(new_state, state_update)}
 
-          _ ->
-            {:commit, Map.merge(map_state, state_update)}
-        end
+            _ ->
+              {:commit, Map.merge(map_state, state_update)}
+          end
+        end)
       end)
 
   def delete_map_state(map_id), do: Cachex.del(@map_state_cache, map_id)
@@ -235,29 +275,25 @@ defmodule WandererApp.Map do
   def add_characters!(map, []), do: map
 
   def add_characters!(%{map_id: map_id} = map, characters) when is_list(characters) do
-    # Get current characters list once
-    current_characters = Map.get(map, :characters, [])
-
     characters_ids =
       characters
       |> Enum.map(fn %{character_id: char_id} -> char_id end)
 
-    # Filter out characters that already exist
-    new_character_ids =
-      characters_ids
-      |> Enum.reject(fn char_id -> char_id in current_characters end)
+    result =
+      update_map_field(map_id, :characters, [], fn current_characters ->
+        # Filter out characters that already exist
+        case Enum.reject(characters_ids, fn char_id -> char_id in current_characters end) do
+          [] -> :unchanged
+          new_character_ids -> new_character_ids ++ current_characters
+        end
+      end)
 
-    # If all characters already exist, return early
-    if new_character_ids == [] do
-      map
-    else
-      case update_map(map_id, %{characters: new_character_ids ++ current_characters}) do
-        {:commit, map} ->
-          map
+    case result do
+      {:commit, map} ->
+        map
 
-        _ ->
-          map
-      end
+      _ ->
+        map
     end
   end
 
@@ -267,18 +303,11 @@ defmodule WandererApp.Map do
           id: character_id
         } = _character
       ) do
-    characters = map_id |> get_map!() |> Map.get(:characters, [])
+    update_map_field(map_id, :characters, [], fn characters ->
+      if character_id in characters, do: :unchanged, else: [character_id | characters]
+    end)
 
-    case not (characters |> Enum.member?(character_id)) do
-      true ->
-        map_id
-        |> update_map(%{characters: [character_id | characters]})
-
-        :ok
-
-      _ ->
-        :ok
-    end
+    :ok
   end
 
   def get_system_characters(map_id, solar_system_id),
@@ -291,18 +320,13 @@ defmodule WandererApp.Map do
   Removes a character with a given id
   """
   def remove_character(map_id, character_id) do
-    characters = map_id |> get_map!() |> Map.get(:characters, [])
+    update_map_field(map_id, :characters, [], fn characters ->
+      if character_id in characters,
+        do: Enum.reject(characters, fn id -> id == character_id end),
+        else: :unchanged
+    end)
 
-    case characters |> Enum.member?(character_id) do
-      true ->
-        map_id
-        |> update_map(%{characters: characters |> Enum.reject(fn id -> id == character_id end)})
-
-        :ok
-
-      _ ->
-        :ok
-    end
+    :ok
   end
 
   def check_location(map_id, location) do
@@ -469,52 +493,45 @@ defmodule WandererApp.Map do
 
   def add_systems!(map, []), do: map
 
-  def add_systems!(%{map_id: map_id} = map, [system | rest]) do
-    :ok = add_system(map_id, system)
-    add_systems!(map, rest)
+  # Writes the cache once: every cache read and write copies the whole map
+  def add_systems!(%{map_id: map_id} = map, new_systems) do
+    update_map_field(map_id, :systems, Map.new(), fn systems ->
+      Enum.reduce(new_systems, systems, fn %{solar_system_id: solar_system_id} = system, acc ->
+        Map.put_new(acc, solar_system_id, system)
+      end)
+    end)
+
+    map
   end
 
   def add_system(map_id, %{solar_system_id: solar_system_id} = system) do
-    systems = map_id |> get_map!() |> Map.get(:systems, Map.new())
+    update_map_field(map_id, :systems, Map.new(), fn systems ->
+      if Map.has_key?(systems, solar_system_id),
+        do: :unchanged,
+        else: Map.put(systems, solar_system_id, system)
+    end)
 
-    case not Map.has_key?(systems, solar_system_id) do
-      true ->
-        map_id
-        |> update_map(%{systems: Map.put(systems, solar_system_id, system)})
-
-        :ok
-
-      _ ->
-        :ok
-    end
+    :ok
   end
 
   def update_system_by_solar_system_id(
         map_id,
         update
       ) do
-    updated_systems =
-      map_id |> get_map!() |> Map.get(:systems, Map.new()) |> update_by_solar_system_id(update)
-
-    map_id
-    |> update_map(%{systems: updated_systems})
+    update_map_field(map_id, :systems, Map.new(), &update_by_solar_system_id(&1, update))
 
     :ok
   end
 
   def remove_system(map_id, solar_system_id) do
-    systems = map_id |> get_map!() |> Map.get(:systems, Map.new())
+    update_map_field(map_id, :systems, Map.new(), fn systems ->
+      case systems |> Map.get(solar_system_id) do
+        nil -> :unchanged
+        _system -> Map.drop(systems, [solar_system_id])
+      end
+    end)
 
-    case systems |> Map.get(solar_system_id) do
-      nil ->
-        :ok
-
-      _system ->
-        map_id
-        |> update_map(%{systems: Map.drop(systems, [solar_system_id])})
-
-        :ok
-    end
+    :ok
   end
 
   def remove_systems(_map_id, []), do: :ok
@@ -525,48 +542,38 @@ defmodule WandererApp.Map do
   end
 
   def add_hub(map_id, %{solar_system_id: solar_system_id} = _hub_info) do
-    hubs = map_id |> get_map!() |> Map.get(:hubs, [])
+    update_map_field(map_id, :hubs, [], fn hubs ->
+      if "#{solar_system_id}" in hubs, do: :unchanged, else: ["#{solar_system_id}" | hubs]
+    end)
 
-    case hubs |> Enum.member?("#{solar_system_id}") do
-      false ->
-        map_id
-        |> update_map(%{hubs: ["#{solar_system_id}" | hubs]})
-
-        :ok
-
-      _ ->
-        :ok
-    end
+    :ok
   end
 
   def remove_hub(map_id, %{solar_system_id: solar_system_id} = _hub_info) do
-    hubs = map_id |> get_map!() |> Map.get(:hubs, [])
+    update_map_field(map_id, :hubs, [], fn hubs ->
+      if "#{solar_system_id}" in hubs,
+        do: Enum.reject(hubs, fn hub -> hub == "#{solar_system_id}" end),
+        else: :unchanged
+    end)
 
-    case hubs |> Enum.member?("#{solar_system_id}") do
-      true ->
-        map_id
-        |> update_map(%{hubs: Enum.reject(hubs, fn hub -> hub == "#{solar_system_id}" end)})
-
-        :ok
-
-      _ ->
-        :ok
-    end
+    :ok
   end
 
   def add_connections!(map, []), do: map
 
-  def add_connections!(%{map_id: map_id} = map, [connection | rest]) do
-    case add_connection(map_id, connection) do
-      :ok ->
-        add_connections!(map, rest)
+  def add_connections!(%{map_id: map_id} = map, new_connections) do
+    update_map_field(map_id, :connections, Map.new(), fn connections ->
+      Enum.reduce(new_connections, connections, fn connection, acc ->
+        if is_connection_exist?(acc, connection) do
+          acc
+        else
+          %{solar_system_source: source, solar_system_target: target} = connection
+          Map.put(acc, "#{source}_#{target}", connection)
+        end
+      end)
+    end)
 
-      {:error, :already_exists} ->
-        connection
-        |> WandererApp.MapConnectionRepo.destroy!()
-
-        add_connections!(map, rest)
-    end
+    map
   end
 
   def add_connection(
@@ -574,21 +581,13 @@ defmodule WandererApp.Map do
         %{solar_system_source: solar_system_source, solar_system_target: solar_system_target} =
           connection
       ) do
-    connections = map_id |> get_map!() |> Map.get(:connections, Map.new())
+    update_map_field(map_id, :connections, Map.new(), fn connections ->
+      if is_connection_exist?(connections, connection),
+        do: :unchanged,
+        else: Map.put(connections, "#{solar_system_source}_#{solar_system_target}", connection)
+    end)
 
-    case not (connections |> is_connection_exist?(connection)) do
-      true ->
-        map_id
-        |> update_map(%{
-          connections:
-            Map.put_new(connections, "#{solar_system_source}_#{solar_system_target}", connection)
-        })
-
-        :ok
-
-      _ ->
-        :ok
-    end
+    :ok
   end
 
   def is_connection_exist?(
@@ -605,13 +604,9 @@ defmodule WandererApp.Map do
         %{solar_system_source: solar_system_source, solar_system_target: solar_system_target} =
           connection
       ) do
-    connections = map_id |> get_map!() |> Map.get(:connections, Map.new())
-
-    map_id
-    |> update_map(%{
-      connections:
-        Map.put(connections, "#{solar_system_source}_#{solar_system_target}", connection)
-    })
+    update_map_field(map_id, :connections, Map.new(), fn connections ->
+      Map.put(connections, "#{solar_system_source}_#{solar_system_target}", connection)
+    end)
 
     :ok
   end
@@ -621,12 +616,9 @@ defmodule WandererApp.Map do
         %{solar_system_source: solar_system_source, solar_system_target: solar_system_target} =
           _connection
       ) do
-    connections = map_id |> get_map!() |> Map.get(:connections, Map.new())
-
-    map_id
-    |> update_map(%{
-      connections: Map.drop(connections, ["#{solar_system_source}_#{solar_system_target}"])
-    })
+    update_map_field(map_id, :connections, Map.new(), fn connections ->
+      Map.drop(connections, ["#{solar_system_source}_#{solar_system_target}"])
+    end)
 
     :ok
   end

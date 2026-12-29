@@ -2,33 +2,7 @@ defmodule WandererApp.Map.Server do
   @moduledoc """
   Holds state for a map and exposes an interface to managing the map instance
   """
-  require Logger
-
   alias WandererApp.Map.Server.Impl
-
-  @logger Application.compile_env(:wanderer_app, :logger)
-
-  def get_export_settings(%{id: map_id, hubs: hubs} = _map) do
-    with {:ok, all_systems} <- WandererApp.MapSystemRepo.get_all_by_map(map_id),
-         {:ok, connections} <- WandererApp.MapConnectionRepo.get_by_map(map_id) do
-      {:ok,
-       %{
-         systems: all_systems,
-         hubs: hubs,
-         connections: connections
-       }}
-    else
-      error ->
-        @logger.error("Failed to get export settings: #{inspect(error, pretty: true)}")
-
-        {:ok,
-         %{
-           systems: [],
-           hubs: [],
-           connections: []
-         }}
-    end
-  end
 
   defdelegate untrack_characters(map_id, character_ids), to: Impl
 
@@ -75,8 +49,6 @@ defmodule WandererApp.Map.Server do
   defdelegate add_connection(map_id, connection_info), to: Impl
 
   defdelegate delete_connection(map_id, connection_info), to: Impl
-
-  defdelegate import_settings(map_id, settings, user_id), to: Impl
 
   defdelegate update_subscription_settings(map_id, settings), to: Impl
 

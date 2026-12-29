@@ -10,6 +10,7 @@ import NewVersionUpdate from './newVersionUpdate';
 import MapAction from './maps/mapAction';
 import MapAclOverflow from './maps/mapAclOverflow';
 import MapViewPreference from './maps/mapViewPreference';
+import MapContentsTransfer from './maps/mapContentsTransfer';
 import ShowCharactersAddAlert from './showCharactersAddAlert';
 import WysiwygEditor from './wysiwygEditor';
 import PageCharacters from './Mapper/PageCharacters';
@@ -20,6 +21,7 @@ export default {
   MapAclOverflow,
   MapAction,
   MapViewPreference,
+  MapContentsTransfer,
   Mapper,
   LocalTime,
   ClientTime,

@@ -29,6 +29,11 @@ defmodule WandererApp.ExternalEvents.MapEventRelay do
     GenServer.start_link(__MODULE__, opts, name: __MODULE__)
   end
 
+  def clear_map(map_id) do
+    if Process.whereis(__MODULE__), do: GenServer.call(__MODULE__, {:clear_map, map_id})
+    :ok
+  end
+
   @doc """
   Retrieves events since a given timestamp for backfill.
   """
@@ -90,6 +95,11 @@ defmodule WandererApp.ExternalEvents.MapEventRelay do
     {:reply, :ok, new_state}
   end
 
+  def handle_call({:clear_map, map_id}, _from, state) do
+    :ets.match_delete(state.ets_table, {:_, map_id, :_})
+    {:reply, :ok, state}
+  end
+
   @impl true
   def handle_call({:get_events_since, map_id, since_datetime, limit}, _from, state) do
     events = get_events_from_ets(map_id, since_datetime, limit, state.ets_table)
@@ -141,6 +151,12 @@ defmodule WandererApp.ExternalEvents.MapEventRelay do
   end
 
   defp deliver_single_event(%Event{} = event, state) do
+    if WandererApp.Map.Maintenance.event_current?(event.map_id, event),
+      do: do_deliver_single_event(event, state),
+      else: state
+  end
+
+  defp do_deliver_single_event(event, state) do
     Logger.debug(fn ->
       "MapEventRelay.deliver_single_event processing event for map #{event.map_id}, type: #{event.type}"
     end)
@@ -153,7 +169,10 @@ defmodule WandererApp.ExternalEvents.MapEventRelay do
     )
 
     # 1. Store in ETS for backfill
-    store_event(event, state.ets_table)
+    WandererApp.Map.Maintenance.runtime_write(event.map_id, fn ->
+      if WandererApp.Map.Maintenance.event_current?(event.map_id, event),
+        do: store_event(event, state.ets_table)
+    end)
 
     event_json = Event.to_json(event)
 
