@@ -104,13 +104,19 @@ defmodule WandererApp.MapSystemRepo do
     })
   end
 
-  def get_filtered_labels(labels, true) when is_binary(labels) do
-    labels
-    |> Jason.decode!()
-    |> case do
-      %{"customLabel" => customLabel} when is_binary(customLabel) ->
-        %{"customLabel" => customLabel, "labels" => []}
-        |> Jason.encode!()
+  def get_filtered_labels(labels, store_custom_labels?) when is_binary(labels) do
+    case Jason.decode(labels) do
+      {:ok, %{} = decoded} ->
+        filtered =
+          %{"labels" => []}
+          |> maybe_put_custom_label(decoded, store_custom_labels?)
+          |> maybe_put_drifters(decoded)
+
+        if Map.has_key?(filtered, "customLabel") or Map.has_key?(filtered, "drifters") do
+          Jason.encode!(filtered)
+        else
+          nil
+        end
 
       _ ->
         nil
@@ -118,6 +124,27 @@ defmodule WandererApp.MapSystemRepo do
   end
 
   def get_filtered_labels(_, _store_custom_labels), do: nil
+
+  defp maybe_put_custom_label(acc, %{"customLabel" => custom_label}, true)
+       when is_binary(custom_label),
+       do: Map.put(acc, "customLabel", custom_label)
+
+  defp maybe_put_custom_label(acc, _decoded, _store_custom_labels), do: acc
+
+  defp maybe_put_drifters(acc, %{"drifters" => drifters} = decoded)
+       when drifters in ["single", "multiple"] do
+    acc = Map.put(acc, "drifters", drifters)
+
+    case Map.get(decoded, "driftersUpdatedAt") do
+      updated_at when is_binary(updated_at) and updated_at != "" ->
+        Map.put(acc, "driftersUpdatedAt", updated_at)
+
+      _ ->
+        acc
+    end
+  end
+
+  defp maybe_put_drifters(acc, _decoded), do: acc
 
   def update_name(system, update),
     do:

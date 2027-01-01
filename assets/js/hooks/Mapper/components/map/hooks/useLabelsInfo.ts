@@ -27,5 +27,10 @@ export function useLabelsInfo({ labels, linkedSigPrefix, isShowLinkedSigId }: Us
     return labelsManager.customLabel;
   }, [linkedSigPrefix, isShowLinkedSigId, labelsManager]);
 
-  return { labelsInfo, labelCustom };
+  return {
+    labelsInfo,
+    labelCustom,
+    drifters: labelsManager.drifters,
+    driftersUpdatedAt: labelsManager.driftersUpdatedAt,
+  };
 }
